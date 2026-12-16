@@ -1,0 +1,50 @@
+
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>XROS GAMES</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main id="menu">
+    <h1>XROS <span>GAMES</span></h1>
+    <p>PIXEL SURVIVAL</p>
+    <h2>🧟 ZOMBIE SURVIVAL</h2>
+    <p>Виживи серед хвиль зомбі!</p>
+    <button id="start">ПОЧАТИ ГРУ</button>
+    <button id="shopOpen">ПОКРАЩЕННЯ</button>
+    <section id="shop" class="hidden">
+      <h2>МАГАЗИН</h2>
+      <p>Монети: <b id="coins">0</b></p>
+      <button data-up="damage">Шкода +1 — 10 монет</button>
+      <button data-up="health">Здоров'я +20 — 10 монет</button>
+      <button data-up="speed">Швидкість + — 10 монет</button>
+      <button id="shopClose">ЗАКРИТИ</button>
+    </section>
+  </main>
+
+  <section id="game" class="hidden">
+    <header>
+      ❤️ <b id="hp">100</b>
+      ХВИЛЯ <b id="wave">1</b>
+      ⭐ <b id="score">0</b>
+    </header>
+    <canvas id="field"></canvas>
+    <div class="controls">
+      <div id="pad">🕹️</div>
+      <button id="fire">ВОГОНЬ</button>
+    </div>
+    <button id="pause">ПАУЗА</button>
+    <section id="over" class="hidden">
+      <h2>ГРУ ЗАВЕРШЕНО</h2>
+      <p>Рахунок: <b id="finalScore">0</b></p>
+      <button id="again">ЩЕ РАЗ</button>
+      <button id="home">МЕНЮ</button>
+    </section>
+  </section>
+
+  <script src="game.js"></script>
+</body>
+</html>
