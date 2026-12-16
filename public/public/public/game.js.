@@ -1,0 +1,237 @@
+const canvas = document.getElementById("field");
+const ctx = canvas.getContext("2d");
+
+const menu = document.getElementById("menu");
+const game = document.getElementById("game");
+const over = document.getElementById("over");
+
+let player, zombies, bullets, score, wave, hp;
+let coins = Number(localStorage.getItem("coins") || 0);
+let upgrades = JSON.parse(localStorage.getItem("upgrades") || '{"damage":1,"health":0,"speed":0}');
+let running = false;
+let lastSpawn = 0;
+let move = { x: 0, y: 0 };
+let firing = false;
+let lastShot = 0;
+
+const $ = id => document.getElementById(id);
+
+function save() {
+  localStorage.setItem("coins", coins);
+  localStorage.setItem("upgrades", JSON.stringify(upgrades));
+}
+
+function resize() {
+  const rect = canvas.getBoundingClientRect();
+  canvas.width = rect.width * devicePixelRatio;
+  canvas.height = rect.height * devicePixelRatio;
+  ctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+}
+
+function startGame() {
+  menu.classList.add("hidden");
+  game.classList.remove("hidden");
+  over.classList.add("hidden");
+
+  resize();
+
+  player = { x: canvas.clientWidth / 2, y: canvas.clientHeight / 2, r: 12 };
+  zombies = [];
+  bullets = [];
+  score = 0;
+  wave = 1;
+  hp = 100 + upgrades.health * 20;
+  running = true;
+
+  updateUI();
+  requestAnimationFrame(loop);
+}
+
+function updateUI() {
+  $("hp").textContent = hp;
+  $("wave").textContent = wave;
+  $("score").textContent = score;
+  $("coins").textContent = coins;
+}
+
+function spawnZombie() {
+  const w = canvas.clientWidth;
+  const h = canvas.clientHeight;
+
+  let side = Math.floor(Math.random() * 4);
+  let x = side === 0 ? 0 : side === 1 ? w : Math.random() * w;
+  let y = side === 2 ? 0 : side === 3 ? h : Math.random() * h;
+
+  zombies.push({
+    x, y,
+    hp: 2 + wave,
+    speed: 0.6 + Math.random() * 0.4 + wave * 0.04
+  });
+}
+
+function shoot() {
+  if (!running || !zombies.length) return;
+
+  const now = Date.now();
+  if (now - lastShot < 350) return;
+  lastShot = now;
+
+  let target = zombies.reduce((a, b) =>
+    Math.hypot(a.x - player.x, a.y - player.y) <
+    Math.hypot(b.x - player.x, b.y - player.y) ? a : b
+  );
+
+  const angle = Math.atan2(target.y - player.y, target.x - player.x);
+
+  bullets.push({
+    x: player.x,
+    y: player.y,
+    vx: Math.cos(angle) * 6,
+    vy: Math.sin(angle) * 6
+  });
+}
+
+function drawPlayer() {
+  ctx.fillStyle = "#38e879";
+  ctx.fillRect(player.x - 10, player.y - 10, 20, 20);
+  ctx.fillStyle = "#fff";
+  ctx.fillRect(player.x - 4, player.y - 4, 8, 8);
+}
+
+function loop() {
+  if (!running) return;
+
+  const w = canvas.clientWidth;
+  const h = canvas.clientHeight;
+
+  ctx.fillStyle = "#111b26";
+  ctx.fillRect(0, 0, w, h);
+
+  player.x += move.x * (2.5 + upgrades.speed * 0.3);
+  player.y += move.y * (2.5 + upgrades.speed * 0.3);
+
+  player.x = Math.max(12, Math.min(w - 12, player.x));
+  player.y = Math.max(12, Math.min(h - 12, player.y));
+
+  if (Date.now() - lastSpawn > Math.max(350, 1400 - wave * 60)) {
+    spawnZombie();
+    lastSpawn = Date.now();
+  }
+
+  if (firing) shoot();
+
+  drawPlayer();
+
+  zombies.forEach((z, i) => {
+    const angle = Math.atan2(player.y - z.y, player.x - z.x);
+    z.x += Math.cos(angle) * z.speed;
+    z.y += Math.sin(angle) * z.speed;
+
+    ctx.fillStyle = "#b63c48";
+    ctx.fillRect(z.x - 10, z.y - 10, 20, 20);
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(z.x - 5, z.y - 4, 3, 3);
+    ctx.fillRect(z.x + 3, z.y - 4, 3, 3);
+
+    if (Math.hypot(z.x - player.x, z.y - player.y) < 20) {
+      if (!z.lastHit || Date.now() - z.lastHit > 800) {
+        hp -= 10;
+        z.lastHit = Date.now();
+        updateUI();
+      }
+    }
+  });
+
+  bullets.forEach((b, i) => {
+    b.x += b.vx;
+    b.y += b.vy;
+
+    ctx.fillStyle = "#ffe66d";
+    ctx.fillRect(b.x - 3, b.y - 3, 6, 6);
+
+    zombies.forEach((z, zi) => {
+      if (Math.hypot(z.x - b.x, z.y - b.y) < 15) {
+        z.hp -= upgrades.damage;
+        bullets.splice(i, 1);
+
+        if (z.hp <= 0) {
+          zombies.splice(zi, 1);
+          score++;
+          coins++;
+          save();
+
+          if (score % 10 === 0) wave++;
+          updateUI();
+        }
+      }
+    });
+  });
+
+  bullets = bullets.filter(b =>
+    b.x > 0 && b.x < w && b.y > 0 && b.y < h
+  );
+
+  if (hp <= 0) {
+    running = false;
+    $("finalScore").textContent = score;
+    over.classList.remove("hidden");
+    return;
+  }
+
+  requestAnimationFrame(loop);
+}
+
+$("start").onclick = startGame;
+$("again").onclick = startGame;
+
+$("home").onclick = () => {
+  running = false;
+  game.classList.add("hidden");
+  menu.classList.remove("hidden");
+};
+
+$("pause").onclick = () => {
+  running = !running;
+  if (running) requestAnimationFrame(loop);
+};
+
+$("fire").ontouchstart = e => {
+  e.preventDefault();
+  firing = true;
+};
+$("fire").ontouchend = () => firing = false;
+$("fire").onmousedown = () => firing = true;
+$("fire").onmouseup = () => firing = false;
+
+const pad = $("pad");
+
+pad.addEventListener("touchmove", e => {
+  e.preventDefault();
+  const t = e.touches[0];
+  const r = pad.getBoundingClientRect();
+  move.x = Math.max(-1, Math.min(1, (t.clientX - r.left - r.width / 2) / 30));
+  move.y = Math.max(-1, Math.min(1, (t.clientY - r.top - r.height / 2) / 30));
+}, { passive: false });
+
+pad.addEventListener("touchend", () => move = { x: 0, y: 0 });
+
+$("shopOpen").onclick = () => $("shop").classList.remove("hidden");
+$("shopClose").onclick = () => $("shop").classList.add("hidden");
+
+document.querySelectorAll("[data-up]").forEach(button => {
+  button.onclick = () => {
+    const type = button.dataset.up;
+    if (coins < 10) return;
+
+    coins -= 10;
+    upgrades[type]++;
+    save();
+    updateUI();
+  };
+});
+
+window.addEventListener("resize", () => {
+  if (!game.classList.contains("hidden")) resize();
+});
+
+updateUI();
