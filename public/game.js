@@ -1,402 +1,709 @@
 
+// =====================================
+// XROS GAMES — ZOMBIE SURVIVAL
+// =====================================
+
 const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
 
 const menu = document.getElementById("menu");
-const start = document.getElementById("start");
+const gameOverScreen = document.getElementById("gameOver");
 const controls = document.getElementById("controls");
-const joystick = document.getElementById("joystick");
+
+const startButton = document.getElementById("start");
+const restartButton = document.getElementById("restart");
+const soundButton = document.getElementById("soundToggle");
 const shootButton = document.getElementById("shoot");
 
+const joystick = document.getElementById("joystick");
+const joystickKnob = document.getElementById("joystickKnob");
+
 let running = false;
-let player, zombies, bullets, particles;
+let soundEnabled = true;
+let audio = null;
+
+let width = 0;
+let height = 0;
+let lastTime = 0;
+let spawnTimer = 0;
+let shootTimer = 0;
+let damageSoundTimer = 0;
+
+let kills = 0;
 let coins = 0;
 let wave = 1;
-let kills = 0;
-let lastSpawn = 0;
-let lastShot = 0;
-let joystickX = 0;
-let joystickY = 0;
-let shooting = false;
-let gameOver = false;
+let score = 0;
 
-function resize() {
-  const rect = canvas.getBoundingClientRect();
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  canvas.width = rect.width * dpr;
-  canvas.height = rect.height * dpr;
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+const player = {
+  x: 0,
+  y: 0,
+  radius: 15,
+  speed: 190,
+  hp: 100,
+  maxHp: 100,
+  angle: 0
+};
+
+let zombies = [];
+let bullets = [];
+let particles = [];
+
+const joystickState = {
+  active: false,
+  x: 0,
+  y: 0,
+  pointerId: null
+};
+
+let shooting = false;
+
+// AUDIO
+
+function playSound(frequency = 300, duration = 0.08, type = "square", volume = 0.04) {
+  if (!soundEnabled) return;
+
+  try {
+    if (!audio) {
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextClass) return;
+      audio = new AudioContextClass();
+    }
+
+    if (audio.state === "suspended") audio.resume();
+
+    const oscillator = audio.createOscillator();
+    const gain = audio.createGain();
+
+    oscillator.type = type;
+    oscillator.frequency.setValueAtTime(frequency, audio.currentTime);
+
+    gain.gain.setValueAtTime(volume, audio.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + duration);
+
+    oscillator.connect(gain);
+    gain.connect(audio.destination);
+
+    oscillator.start();
+    oscillator.stop(audio.currentTime + duration);
+  } catch (error) {
+    // Sound is optional.
+  }
 }
 
-function init() {
-  resize();
+// RESIZE
 
-  const w = canvas.clientWidth;
-  const h = canvas.clientHeight;
+function resizeCanvas() {
+  const rect = canvas.getBoundingClientRect();
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
 
-  player = {
-    x: w / 2,
-    y: h / 2,
-    radius: 13,
-    speed: 3,
-    hp: 100,
-    maxHp: 100
-  };
+  width = rect.width;
+  height = rect.height;
+
+  canvas.width = Math.floor(width * dpr);
+  canvas.height = Math.floor(height * dpr);
+
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+  if (!player.x) {
+    player.x = width / 2;
+    player.y = height / 2;
+  }
+}
+
+window.addEventListener("resize", resizeCanvas);
+resizeCanvas();
+
+// GAME RESET
+
+function resetGame() {
+  kills = 0;
+  coins = 0;
+  wave = 1;
+  score = 0;
+
+  player.x = width / 2;
+  player.y = height / 2;
+  player.hp = 100;
+  player.angle = 0;
 
   zombies = [];
   bullets = [];
   particles = [];
-  coins = 0;
-  kills = 0;
-  wave = 1;
-  lastSpawn = 0;
-  gameOver = false;
-  running = true;
+
+  spawnTimer = 0;
+  shootTimer = 0;
+  damageSoundTimer = 0;
+
+  updateHUD();
 }
 
-start.addEventListener("click", () => {
+// START
+
+function startGame() {
+  resetGame();
+
   menu.style.display = "none";
-  canvas.style.display = "block";
+  gameOverScreen.style.display = "none";
   controls.style.display = "flex";
-  init();
+
+  running = true;
+  lastTime = performance.now();
+
+  if (audio && audio.state === "suspended") audio.resume();
+
+  requestAnimationFrame(gameLoop);
+}
+
+startButton.addEventListener("click", startGame);
+restartButton.addEventListener("click", startGame);
+
+// SOUND TOGGLE
+
+soundButton.addEventListener("click", () => {
+  soundEnabled = !soundEnabled;
+  soundButton.textContent = soundEnabled ? "ЗВУК: УВІМКНЕНО" : "ЗВУК: ВИМКНЕНО";
+
+  if (soundEnabled) playSound(550, 0.12, "sine");
 });
 
-window.addEventListener("resize", () => {
-  if (running) resize();
-});
+// ZOMBIE SPAWN
 
 function spawnZombie() {
-  const w = canvas.clientWidth;
-  const h = canvas.clientHeight;
   const side = Math.floor(Math.random() * 4);
-
   let x, y;
 
-  if (side === 0) { x = Math.random() * w; y = -25; }
-  if (side === 1) { x = w + 25; y = Math.random() * h; }
-  if (side === 2) { x = Math.random() * w; y = h + 25; }
-  if (side === 3) { x = -25; y = Math.random() * h; }
+  if (side === 0) {
+    x = Math.random() * width;
+    y = -25;
+  } else if (side === 1) {
+    x = width + 25;
+    y = Math.random() * height;
+  } else if (side === 2) {
+    x = Math.random() * width;
+    y = height + 25;
+  } else {
+    x = -25;
+    y = Math.random() * height;
+  }
 
   zombies.push({
-    x, y,
-    radius: 13,
-    hp: 2 + Math.floor(wave / 3),
-    speed: 0.65 + Math.random() * 0.35 + wave * 0.04
+    x,
+    y,
+    radius: 14 + Math.random() * 4,
+    speed: 32 + Math.random() * 20 + wave * 2,
+    hp: 2,
+    attackTimer: 0,
+    phase: Math.random() * Math.PI * 2
   });
+
+  playSound(120, 0.13, "sawtooth", 0.025);
 }
+
+// SHOOTING
 
 function shoot() {
-  if (!running || gameOver) return;
+  if (!zombies.length) return;
 
-  const now = performance.now();
-  if (now - lastShot < 250) return;
-  lastShot = now;
+  let target = null;
+  let nearest = Infinity;
 
-  if (zombies.length === 0) return;
+  for (const z of zombies) {
+    const distance = Math.hypot(z.x - player.x, z.y - player.y);
 
-  let target = zombies.reduce((a, b) => {
-    const da = Math.hypot(a.x - player.x, a.y - player.y);
-    const db = Math.hypot(b.x - player.x, b.y - player.y);
-    return da < db ? a : b;
-  });
+    if (distance < nearest) {
+      nearest = distance;
+      target = z;
+    }
+  }
 
-  const angle = Math.atan2(
-    target.y - player.y,
-    target.x - player.x
-  );
+  if (!target) return;
+
+  const angle = Math.atan2(target.y - player.y, target.x - player.x);
+
+  player.angle = angle;
 
   bullets.push({
-    x: player.x,
-    y: player.y,
-    vx: Math.cos(angle) * 8,
-    vy: Math.sin(angle) * 8,
-    life: 65
+    x: player.x + Math.cos(angle) * 17,
+    y: player.y + Math.sin(angle) * 17,
+    vx: Math.cos(angle) * 520,
+    vy: Math.sin(angle) * 520,
+    life: 1.2
   });
+
+  playSound(180, 0.07, "square", 0.025);
 }
 
-shootButton.addEventListener("pointerdown", e => {
-  e.preventDefault();
+// JOYSTICK
+
+function moveJoystick(event) {
+  if (!joystickState.active) return;
+
+  const rect = joystick.getBoundingClientRect();
+
+  const centerX = rect.left + rect.width / 2;
+  const centerY = rect.top + rect.height / 2;
+
+  let dx = event.clientX - centerX;
+  let dy = event.clientY - centerY;
+
+  const maxDistance = rect.width * 0.32;
+  const distance = Math.hypot(dx, dy);
+
+  if (distance > maxDistance) {
+    dx = (dx / distance) * maxDistance;
+    dy = (dy / distance) * maxDistance;
+  }
+
+  joystickState.x = dx / maxDistance;
+  joystickState.y = dy / maxDistance;
+
+  joystickKnob.style.transform =
+    `translate(${dx}px, ${dy}px)`;
+}
+
+function stopJoystick(event) {
+  if (
+    event &&
+    joystickState.pointerId !== null &&
+    event.pointerId !== joystickState.pointerId
+  ) return;
+
+  joystickState.active = false;
+  joystickState.pointerId = null;
+  joystickState.x = 0;
+  joystickState.y = 0;
+
+  joystickKnob.style.transform = "translate(0px, 0px)";
+}
+
+joystick.addEventListener("pointerdown", event => {
+  event.preventDefault();
+
+  joystickState.active = true;
+  joystickState.pointerId = event.pointerId;
+
+  joystick.setPointerCapture(event.pointerId);
+  moveJoystick(event);
+});
+
+joystick.addEventListener("pointermove", event => {
+  if (joystickState.active) {
+    event.preventDefault();
+    moveJoystick(event);
+  }
+});
+
+joystick.addEventListener("pointerup", stopJoystick);
+joystick.addEventListener("pointercancel", stopJoystick);
+joystick.addEventListener("lostpointercapture", stopJoystick);
+
+// SHOOT BUTTON
+
+shootButton.addEventListener("pointerdown", event => {
+  event.preventDefault();
   shooting = true;
   shoot();
 });
 
-shootButton.addEventListener("pointerup", () => shooting = false);
-shootButton.addEventListener("pointerleave", () => shooting = false);
-shootButton.addEventListener("pointercancel", () => shooting = false);
-
-let joystickPointer = null;
-
-joystick.addEventListener("pointerdown", e => {
-  e.preventDefault();
-  joystickPointer = e.pointerId;
-  joystick.setPointerCapture(e.pointerId);
-  updateJoystick(e);
+shootButton.addEventListener("pointerup", () => {
+  shooting = false;
 });
 
-joystick.addEventListener("pointermove", e => {
-  if (e.pointerId === joystickPointer) updateJoystick(e);
+shootButton.addEventListener("pointercancel", () => {
+  shooting = false;
 });
 
-function updateJoystick(e) {
-  const rect = joystick.getBoundingClientRect();
-  const dx = e.clientX - (rect.left + rect.width / 2);
-  const dy = e.clientY - (rect.top + rect.height / 2);
-  const distance = Math.hypot(dx, dy) || 1;
+shootButton.addEventListener("lostpointercapture", () => {
+  shooting = false;
+});
 
-  joystickX = dx / Math.max(distance, 1);
-  joystickY = dy / Math.max(distance, 1);
-}
+// UPDATE
 
-function stopJoystick(e) {
-  if (e.pointerId === joystickPointer) {
-    joystickPointer = null;
-    joystickX = 0;
-    joystickY = 0;
-  }
-}
-
-joystick.addEventListener("pointerup", stopJoystick);
-joystick.addEventListener("pointercancel", stopJoystick);
-
-function update() {
-  if (!running || gameOver) return;
-
-  const w = canvas.clientWidth;
-  const h = canvas.clientHeight;
-
-  player.x += joystickX * player.speed;
-  player.y += joystickY * player.speed;
-
-  player.x = Math.max(15, Math.min(w - 15, player.x));
-  player.y = Math.max(15, Math.min(h - 15, player.y));
-
-  if (shooting) shoot();
-
-  const now = performance.now();
-  const spawnDelay = Math.max(450, 1800 - wave * 100);
-
-  if (now - lastSpawn > spawnDelay) {
-    spawnZombie();
-    lastSpawn = now;
-  }
-
-  zombies.forEach(z => {
-    const angle = Math.atan2(
-      player.y - z.y,
-      player.x - z.x
-    );
-
-    z.x += Math.cos(angle) * z.speed;
-    z.y += Math.sin(angle) * z.speed;
-
-    if (Math.hypot(z.x - player.x, z.y - player.y) < 23) {
-      player.hp -= 0.35;
-    }
-  });
-
-  bullets.forEach(b => {
-    b.x += b.vx;
-    b.y += b.vy;
-    b.life--;
-
-    zombies.forEach(z => {
-      if (z.hp > 0 &&
-          Math.hypot(z.x - b.x, z.y - b.y) < z.radius + 5) {
-        z.hp--;
-        b.life = 0;
-
-        if (z.hp <= 0) {
-          coins += 5;
-          kills++;
-          particles.push({x: z.x, y: z.y, life: 20});
-        }
-      }
-    });
-  });
-
-  bullets = bullets.filter(b => b.life > 0);
-  zombies = zombies.filter(z => z.hp > 0);
-
-  particles.forEach(p => p.life--);
-  particles = particles.filter(p => p.life > 0);
-
-  wave = 1 + Math.floor(kills / 8);
-
-  if (player.hp <= 0) {
-    player.hp = 0;
-    gameOver = true;
-  }
-}
-
-function draw() {
+function update(dt) {
   if (!running) return;
 
-  const w = canvas.clientWidth;
-  const h = canvas.clientHeight;
+  const moveX = joystickState.x;
+  const moveY = joystickState.y;
 
-  ctx.fillStyle = "#18241c";
-  ctx.fillRect(0, 0, w, h);
+  const length = Math.hypot(moveX, moveY);
 
-  // Ground
-  ctx.strokeStyle = "#25382a";
+  if (length > 0.05) {
+    player.x += (moveX / Math.max(1, length)) * player.speed * dt;
+    player.y += (moveY / Math.max(1, length)) * player.speed * dt;
+  }
+
+  player.x = Math.max(player.radius, Math.min(width - player.radius, player.x));
+  player.y = Math.max(player.radius, Math.min(height - player.radius, player.y));
+
+  if (shooting) {
+    shootTimer -= dt;
+
+    if (shootTimer <= 0) {
+      shoot();
+      shootTimer = 0.23;
+    }
+  }
+
+  spawnTimer -= dt;
+
+  if (spawnTimer <= 0) {
+    spawnZombie();
+
+    const spawnDelay = Math.max(0.45, 1.7 - wave * 0.08);
+    spawnTimer = spawnDelay;
+  }
+
+  // ZOMBIES
+
+  for (const z of zombies) {
+    const dx = player.x - z.x;
+    const dy = player.y - z.y;
+    const distance = Math.hypot(dx, dy) || 1;
+
+    z.phase += dt * 5;
+
+    if (distance > player.radius + z.radius - 3) {
+      z.x += (dx / distance) * z.speed * dt;
+      z.y += (dy / distance) * z.speed * dt;
+    } else {
+      z.attackTimer -= dt;
+
+      if (z.attackTimer <= 0) {
+        player.hp -= 8;
+        z.attackTimer = 0.7;
+
+        if (damageSoundTimer <= 0) {
+          playSound(85, 0.2, "sawtooth", 0.05);
+          damageSoundTimer = 0.7;
+        }
+
+        updateHUD();
+
+        if (player.hp <= 0) {
+          endGame();
+          return;
+        }
+      }
+    }
+  }
+
+  damageSoundTimer = Math.max(0, damageSoundTimer - dt);
+
+  // BULLETS
+
+  for (const b of bullets) {
+    b.x += b.vx * dt;
+    b.y += b.vy * dt;
+    b.life -= dt;
+
+    for (const z of zombies) {
+      if (z.hp <= 0) continue;
+
+      const distance = Math.hypot(z.x - b.x, z.y - b.y);
+
+      if (distance < z.radius + 5) {
+        z.hp -= 1;
+        b.life = 0;
+
+        playSound(420, 0.05, "triangle", 0.025);
+
+        if (z.hp <= 0) {
+          kills++;
+          coins += 5;
+          score += 10;
+
+          createParticles(z.x, z.y);
+          updateHUD();
+        }
+
+        break;
+      }
+    }
+  }
+
+  bullets = bullets.filter(b =>
+    b.life > 0 &&
+    b.x > -30 &&
+    b.x < width + 30 &&
+    b.y > -30 &&
+    b.y < height + 30
+  );
+
+  zombies = zombies.filter(z => z.hp > 0);
+
+  // PARTICLES
+
+  for (const p of particles) {
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+    p.life -= dt;
+  }
+
+  particles = particles.filter(p => p.life > 0);
+
+  // WAVES
+
+  const newWave = 1 + Math.floor(kills / 10);
+
+  if (newWave > wave) {
+    wave = newWave;
+    playSound(650, 0.25, "sine", 0.05);
+    updateHUD();
+  }
+}
+
+// PARTICLES
+
+function createParticles(x, y) {
+  for (let i = 0; i < 7; i++) {
+    const angle = Math.random() * Math.PI * 2;
+    const speed = 30 + Math.random() * 100;
+
+    particles.push({
+      x,
+      y,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed,
+      life: 0.35 + Math.random() * 0.25
+    });
+  }
+}
+
+// DRAW BACKGROUND
+
+function drawBackground() {
+  ctx.fillStyle = "#18251d";
+  ctx.fillRect(0, 0, width, height);
+
+  ctx.strokeStyle = "rgba(130,170,130,0.07)";
   ctx.lineWidth = 1;
 
-  for (let x = 0; x < w; x += 35) {
+  const grid = 40;
+
+  for (let x = 0; x < width; x += grid) {
     ctx.beginPath();
     ctx.moveTo(x, 0);
-    ctx.lineTo(x, h);
+    ctx.lineTo(x, height);
     ctx.stroke();
   }
 
-  for (let y = 0; y < h; y += 35) {
+  for (let y = 0; y < height; y += grid) {
     ctx.beginPath();
     ctx.moveTo(0, y);
-    ctx.lineTo(w, y);
+    ctx.lineTo(width, y);
     ctx.stroke();
   }
+}
 
-  // Bullets
-  bullets.forEach(b => {
-    ctx.fillStyle = "#ffe66d";
+// DRAW PLAYER
+
+function drawPlayer() {
+  ctx.save();
+  ctx.translate(player.x, player.y);
+  ctx.rotate(player.angle);
+
+  // Shadow
+  ctx.fillStyle = "rgba(0,0,0,0.3)";
+  ctx.beginPath();
+  ctx.ellipse(2, 7, 17, 12, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Legs
+  ctx.fillStyle = "#263b35";
+  ctx.fillRect(-10, -5, 8, 17);
+  ctx.fillRect(3, -5, 8, 17);
+
+  // Body
+  const bodyGradient = ctx.createLinearGradient(-12, -12, 12, 12);
+  bodyGradient.addColorStop(0, "#63b6a0");
+  bodyGradient.addColorStop(1, "#24665b");
+
+  ctx.fillStyle = bodyGradient;
+  ctx.beginPath();
+  ctx.roundRect(-12, -13, 24, 25, 7);
+  ctx.fill();
+
+  // Backpack
+  ctx.fillStyle = "#b17b3d";
+  ctx.fillRect(-15, -8, 5, 15);
+
+  // Head
+  ctx.fillStyle = "#e5b58b";
+  ctx.beginPath();
+  ctx.arc(0, -13, 8, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Hair
+  ctx.fillStyle = "#302a24";
+  ctx.beginPath();
+  ctx.arc(-1, -16, 8, Math.PI, Math.PI * 2);
+  ctx.fill();
+
+  // Weapon
+  ctx.fillStyle = "#a9b5b0";
+  ctx.fillRect(5, -4, 17, 5);
+  ctx.fillStyle = "#26312e";
+  ctx.fillRect(13, -2, 7, 3);
+
+  ctx.restore();
+}
+
+// DRAW ZOMBIE
+
+function drawZombie(z) {
+  ctx.save();
+  ctx.translate(z.x, z.y);
+
+  const wobble = Math.sin(z.phase) * 2;
+
+  ctx.fillStyle = "rgba(0,0,0,0.3)";
+  ctx.beginPath();
+  ctx.ellipse(2, 8, 17, 10, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Arms
+  ctx.strokeStyle = "#63834d";
+  ctx.lineWidth = 6;
+  ctx.lineCap = "round";
+
+  ctx.beginPath();
+  ctx.moveTo(-7, -3);
+  ctx.lineTo(-16, 5 + wobble);
+  ctx.moveTo(7, -3);
+  ctx.lineTo(16, 5 - wobble);
+  ctx.stroke();
+
+  // Body
+  const gradient = ctx.createRadialGradient(-5, -7, 2, 0, 0, 18);
+  gradient.addColorStop(0, "#a4c66d");
+  gradient.addColorStop(1, "#486a3c");
+
+  ctx.fillStyle = gradient;
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 12, 16, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Head
+  ctx.fillStyle = "#8baa59";
+  ctx.beginPath();
+  ctx.arc(0, -12, 10, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Eyes
+  ctx.fillStyle = "#e9e7b5";
+  ctx.beginPath();
+  ctx.arc(-4, -13, 2, 0, Math.PI * 2);
+  ctx.arc(4, -13, 2, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = "#2d3823";
+  ctx.beginPath();
+  ctx.arc(-4, -13, 1, 0, Math.PI * 2);
+  ctx.arc(4, -13, 1, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Mouth
+  ctx.strokeStyle = "#3e4c2b";
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(-3, -7);
+  ctx.lineTo(3, -7);
+  ctx.stroke();
+
+  ctx.restore();
+}
+
+// DRAW
+
+function draw() {
+  drawBackground();
+
+  for (const b of bullets) {
+    ctx.fillStyle = "#ffd66b";
     ctx.beginPath();
     ctx.arc(b.x, b.y, 4, 0, Math.PI * 2);
     ctx.fill();
-  });
-  // Realistic Zombies
-  zombies.forEach(z => {
-    // Тінь
-    ctx.fillStyle = "rgba(0,0,0,0.35)";
+  }
+
+  for (const z of zombies) {
+    drawZombie(z);
+  }
+
+  for (const p of particles) {
+    ctx.globalAlpha = Math.max(0, p.life / 0.6);
+    ctx.fillStyle = "#b8d78a";
     ctx.beginPath();
-    ctx.ellipse(z.x, z.y + z.radius * 0.8, z.radius * 1.1, z.radius * 0.45, 0, 0, Math.PI * 2);
+    ctx.arc(p.x, p.y, 3, 0, Math.PI * 2);
     ctx.fill();
+  }
 
-    // Тіло
-    const zombieGradient = ctx.createRadialGradient(
-      z.x - 5, z.y - 6, 2,
-      z.x, z.y, z.radius
-    );
-    zombieGradient.addColorStop(0, "#a5bd78");
-    zombieGradient.addColorStop(1, "#344b2b");
+  ctx.globalAlpha = 1;
 
-    ctx.fillStyle = zombieGradient;
-    ctx.beginPath();
-    ctx.ellipse(z.x, z.y, z.radius * 0.85, z.radius, 0, 0, Math.PI * 2);
-    ctx.fill();
+  drawPlayer();
+}
 
-    // Обличчя
-    ctx.fillStyle = "#182015";
-    ctx.beginPath();
-    ctx.arc(z.x - 4, z.y - 3, 2.5, 0, Math.PI * 2);
-    ctx.arc(z.x + 4, z.y - 3, 2.5, 0, Math.PI * 2);
-    ctx.fill();
+// HUD
 
-    // Рот
-    ctx.strokeStyle = "#182015";
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(z.x - 3, z.y + 5);
-    ctx.lineTo(z.x + 3, z.y + 5);
-    ctx.stroke();
+function updateHUD() {
+  let hud = document.getElementById("hud");
 
-    // Контур
-    ctx.strokeStyle = "#263b20";
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.ellipse(z.x, z.y, z.radius * 0.85, z.radius, 0, 0, Math.PI * 2);
-    ctx.stroke();
-  });
+  if (!hud) {
+    hud = document.createElement("div");
+    hud.id = "hud";
 
-  // Player
-  ctx.fillStyle = "rgba(0,0,0,0.35)";
-  ctx.beginPath();
-  ctx.ellipse(player.x, player.y + 13, 16, 7, 0, 0, Math.PI * 2);
-  ctx.fill();
+    hud.style.cssText = `
+      position:absolute;
+      top:12px;
+      left:12px;
+      right:12px;
+      z-index:5;
+      display:flex;
+      justify-content:space-between;
+      color:white;
+      font:bold 13px Arial;
+      pointer-events:none;
+      text-shadow:0 2px 5px black;
+    `;
 
-  // Куртка
-  const playerGradient = ctx.createRadialGradient(
-    player.x - 5, player.y - 6, 2,
-    player.x, player.y, 18
-  );
-  playerGradient.addColorStop(0, "#75b9e8");
-  playerGradient.addColorStop(1, "#174b78");
+    document.getElementById("game").appendChild(hud);
+  }
 
-  ctx.fillStyle = playerGradient;
-  ctx.beginPath();
-  ctx.ellipse(player.x, player.y + 2, 13, 15, 0, 0, Math.PI * 2);
-  ctx.fill();
+  hud.innerHTML = `
+    <span>❤️ ${Math.max(0, player.hp)}%</span>
+    <span>🪙 ${coins}</span>
+    <span>☠️ ${kills}</span>
+    <span>🌊 ${wave}</span>
+  `;
+}
 
-  // Голова
-  ctx.fillStyle = "#d5a77e";
-  ctx.beginPath();
-  ctx.arc(player.x, player.y - 11, 7, 0, Math.PI * 2);
-  ctx.fill();
+// GAME OVER
 
-  // Волосся
-  ctx.fillStyle = "#29221e";
-  ctx.beginPath();
-  ctx.arc(player.x, player.y - 14, 6, Math.PI, Math.PI * 2);
-  ctx.fill();
+function endGame() {
+  running = false;
+  shooting = false;
+  stopJoystick();
 
-  // Контур
-  ctx.strokeStyle = "#d9efff";
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.ellipse(player.x, player.y + 2, 13, 15, 0, 0, Math.PI * 2);
-  ctx.stroke();
- 
+  controls.style.display = "none";
+  gameOverScreen.style.display = "flex";
 
-  // Player
-  ctx.fillStyle = "#48a9ff";
-  ctx.beginPath();
-  ctx.arc(player.x, player.y, player.radius, 0, Math.PI * 2);
-  ctx.fill();
+  document.getElementById("finalStats").textContent =
+    `Хвиля: ${wave} | Вбивства: ${kills} | Монети: ${coins}`;
 
-  ctx.strokeStyle = "#d9efff";
-  ctx.lineWidth = 3;
-  ctx.stroke();
+  playSound(100, 0.4, "sawtooth", 0.05);
+}
 
-  // Health bar
-  ctx.fillStyle = "#333";
-  ctx.fillRect(12, 12, 125, 12);
+// MAIN LOOP
 
-  ctx.fillStyle = "#35e45b";
-  ctx.fillRect(12, 12, 125 * (player.hp / player.maxHp), 12);
+function gameLoop(timestamp) {
+  if (!running) return;
 
-  // HUD
-  ctx.fillStyle = "white";
-  ctx.font = "bold 15px Arial";
-  ctx.fillText("❤️ " + Math.ceil(player.hp), 12, 47);
-  ctx.fillText("🪙 " + coins, 12, 70);
-  ctx.fillText("☠️ " + kills, 12, 93);
-  ctx.fillText("ХВИЛЯ " + wave, w - 105, 25);
+  const dt = Math.min((timestamp - lastTime) / 1000, 0.04);
+  lastTime = timestamp;
 
-  if (gameOver) {
-    ctx.fillStyle = "rgba(0,0,0,0.8)";
-    ctx.fillRect(0, 0, w, h);
+  update(dt);
+  draw();
 
-    ctx.fillStyle = "#ff4545";
-    ctx.font = "bold 30px Arial";
-    ctx.textAlign = "center";
-    ctx.fillText("ГРУ ЗАВЕРШЕНО", w / 2, h / 2 - 25);
-
-    ctx.fillStyle = "white";
-    ctx.font = "17px Arial";
-    ctx.fillText("Вбивств: " + kills, w / 2, h / 2 + 10);
-    ctx.fillText("Натисни, щоб почати знову", w / 2, h / 2 + 45);
-    ctx.textAlign = "left";
+  if (running) {
+    requestAnimationFrame(gameLoop);
   }
 }
-
-canvas.addEventListener("pointerdown", () => {
-  if (gameOver) init();
-});
-
-function loop() {
-  update();
-  draw();
-  requestAnimationFrame(loop);
-}
-
-loop();
-
-console.log("XROS GAMES 2.0 loaded");
