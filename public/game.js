@@ -262,20 +262,88 @@ function draw() {
     ctx.arc(b.x, b.y, 4, 0, Math.PI * 2);
     ctx.fill();
   });
-
-  // Zombies
+  // Realistic Zombies
   zombies.forEach(z => {
-    ctx.fillStyle = "#78ad48";
+    // Тінь
+    ctx.fillStyle = "rgba(0,0,0,0.35)";
     ctx.beginPath();
-    ctx.arc(z.x, z.y, z.radius, 0, Math.PI * 2);
+    ctx.ellipse(z.x, z.y + z.radius * 0.8, z.radius * 1.1, z.radius * 0.45, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.fillStyle = "#17200f";
+    // Тіло
+    const zombieGradient = ctx.createRadialGradient(
+      z.x - 5, z.y - 6, 2,
+      z.x, z.y, z.radius
+    );
+    zombieGradient.addColorStop(0, "#a5bd78");
+    zombieGradient.addColorStop(1, "#344b2b");
+
+    ctx.fillStyle = zombieGradient;
     ctx.beginPath();
-    ctx.arc(z.x - 4, z.y - 3, 2, 0, Math.PI * 2);
-    ctx.arc(z.x + 4, z.y - 3, 2, 0, Math.PI * 2);
+    ctx.ellipse(z.x, z.y, z.radius * 0.85, z.radius, 0, 0, Math.PI * 2);
     ctx.fill();
+
+    // Обличчя
+    ctx.fillStyle = "#182015";
+    ctx.beginPath();
+    ctx.arc(z.x - 4, z.y - 3, 2.5, 0, Math.PI * 2);
+    ctx.arc(z.x + 4, z.y - 3, 2.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Рот
+    ctx.strokeStyle = "#182015";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(z.x - 3, z.y + 5);
+    ctx.lineTo(z.x + 3, z.y + 5);
+    ctx.stroke();
+
+    // Контур
+    ctx.strokeStyle = "#263b20";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.ellipse(z.x, z.y, z.radius * 0.85, z.radius, 0, 0, Math.PI * 2);
+    ctx.stroke();
   });
+
+  // Player
+  ctx.fillStyle = "rgba(0,0,0,0.35)";
+  ctx.beginPath();
+  ctx.ellipse(player.x, player.y + 13, 16, 7, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Куртка
+  const playerGradient = ctx.createRadialGradient(
+    player.x - 5, player.y - 6, 2,
+    player.x, player.y, 18
+  );
+  playerGradient.addColorStop(0, "#75b9e8");
+  playerGradient.addColorStop(1, "#174b78");
+
+  ctx.fillStyle = playerGradient;
+  ctx.beginPath();
+  ctx.ellipse(player.x, player.y + 2, 13, 15, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Голова
+  ctx.fillStyle = "#d5a77e";
+  ctx.beginPath();
+  ctx.arc(player.x, player.y - 11, 7, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Волосся
+  ctx.fillStyle = "#29221e";
+  ctx.beginPath();
+  ctx.arc(player.x, player.y - 14, 6, Math.PI, Math.PI * 2);
+  ctx.fill();
+
+  // Контур
+  ctx.strokeStyle = "#d9efff";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.ellipse(player.x, player.y + 2, 13, 15, 0, 0, Math.PI * 2);
+  ctx.stroke();
+ 
 
   // Player
   ctx.fillStyle = "#48a9ff";
