@@ -1,1 +1,79 @@
-/* XROS GAMES styles */
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background: #080d12;
+  color: white;
+  font-family: Arial, sans-serif;
+  overflow: hidden;
+}
+
+#game {
+  width: 100%;
+  max-width: 500px;
+  height: 100dvh;
+  margin: auto;
+  background: #111b20;
+  text-align: center;
+  position: relative;
+  padding: 15px;
+}
+
+h1 {
+  color: #00eaff;
+  font-size: 28px;
+  margin-bottom: 15px;
+}
+
+#menu h2 {
+  color: #9cff57;
+  margin: 20px;
+}
+
+button {
+  background: #00d9ff;
+  color: #061015;
+  border: none;
+  border-radius: 12px;
+  padding: 15px 25px;
+  font-size: 18px;
+  font-weight: bold;
+}
+
+#gameCanvas {
+  display: block;
+  width: 100%;
+  height: 65%;
+  background: #182b25;
+  border: 3px solid #00eaff;
+  border-radius: 12px;
+  margin-top: 15px;
+}
+
+#controls {
+  display: flex;
+  justify-content: space-around;
+  align-items: center;
+  margin-top: 15px;
+}
+
+#joystick {
+  width: 75px;
+  height: 75px;
+  background: #263d47;
+  border: 3px solid #00eaff;
+  border-radius: 50%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  font-size: 35px;
+}
+
+#shoot {
+  background: #ff4545;
+  color: white;
+  height: 65px;
+}
