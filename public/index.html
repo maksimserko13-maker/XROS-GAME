@@ -13,7 +13,7 @@
 
 <script>
   document.addEventListener("touchmove", function(event) {
-    if (!event.target.closest("#leaderboardList")) {
+    if (!event.target.closest("#leaderboardList, #mapPanel")) {
       event.preventDefault();
     }
   }, { passive: false });
