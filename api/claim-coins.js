@@ -71,11 +71,11 @@ module.exports = async (req, res) => {
 
     const telegramId = String(user.id);
 
-    // ЗАВАНТАЖЕННЯ БАЛАНСУ
+    // ЗАВАНТАЖЕННЯ БАЛАНСУ ТА ПРОГРЕСУ
     if (isGet) {
       const { data, error } = await supabase
         .from("leaderboard")
-        .select("coins")
+        .select("coins, highest_wave")
         .eq("telegram_id", telegramId)
         .maybeSingle();
 
@@ -83,19 +83,23 @@ module.exports = async (req, res) => {
 
       return res.status(200).json({
         success: true,
-        coins: Number(data?.coins || 0)
+        coins: Number(data?.coins || 0),
+        highestWave: Number(data?.highest_wave || 1)
       });
     }
 
-    // НАРАХУВАННЯ МОНЕТ
-    const { runId, score } = req.body || {};
+    // НАРАХУВАННЯ МОНЕТ І ЗБЕРЕЖЕННЯ ХВИЛІ
+    const { runId, score, wave } = req.body || {};
 
     if (
       typeof runId !== "string" ||
       !/^[a-f0-9-]{36}$/i.test(runId) ||
       !Number.isSafeInteger(score) ||
       score < 0 ||
-      score > 1000000
+      score > 1000000 ||
+      !Number.isSafeInteger(wave) ||
+      wave < 1 ||
+      wave > 10000
     ) {
       return res.status(400).json({ error: "Invalid data" });
     }
@@ -125,7 +129,7 @@ module.exports = async (req, res) => {
 
     const { data: existing, error: findError } = await supabase
       .from("leaderboard")
-      .select("id, score, coins")
+      .select("id, score, coins, highest_wave")
       .eq("telegram_id", telegramId)
       .maybeSingle();
 
@@ -138,7 +142,8 @@ module.exports = async (req, res) => {
           telegram_id: telegramId,
           username,
           score,
-          coins: coinsAwarded
+          coins: coinsAwarded,
+          highest_wave: wave
         });
 
       if (error) throw error;
@@ -148,7 +153,11 @@ module.exports = async (req, res) => {
         .update({
           username,
           score: Math.max(Number(existing.score || 0), score),
-          coins: Number(existing.coins || 0) + coinsAwarded
+          coins: Number(existing.coins || 0) + coinsAwarded,
+          highest_wave: Math.max(
+            Number(existing.highest_wave || 1),
+            wave
+          )
         })
         .eq("id", existing.id);
 
@@ -157,7 +166,7 @@ module.exports = async (req, res) => {
 
     const { data: balance, error: balanceError } = await supabase
       .from("leaderboard")
-      .select("coins")
+      .select("coins, highest_wave")
       .eq("telegram_id", telegramId)
       .single();
 
@@ -166,7 +175,8 @@ module.exports = async (req, res) => {
     return res.status(200).json({
       success: true,
       coinsAwarded,
-      coins: Number(balance.coins || 0)
+      coins: Number(balance.coins || 0),
+      highestWave: Number(balance.highest_wave || 1)
     });
 
   } catch (error) {
