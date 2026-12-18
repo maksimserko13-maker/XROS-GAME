@@ -63,15 +63,12 @@ html, body {
     url("./menu-bg.jpeg.JPEG") center center / cover no-repeat;
   isolation: isolate;
   animation: menuRedPulse 5s ease-in-out infinite;
-}
-
-/* ЧЕРВОНЕ СВІТЛО ПО КРАЯХ */
-#menu {
   box-shadow:
     inset 0 0 70px #ff160022,
     inset 0 0 140px #00000066;
 }
 
+/* РУХОМИЙ ГУСТИЙ ДИМ */
 #menu::before {
   content: "";
   position: absolute;
@@ -124,7 +121,7 @@ html, body {
   animation: menuEmbers 9s linear infinite;
 }
 
-/* УСІ ЕЛЕМЕНТИ МЕНЮ ПОВЕРХ ЕФЕКТІВ */
+/* ЕЛЕМЕНТИ МЕНЮ ПОВЕРХ ЕФЕКТІВ */
 #menu > * {
   z-index: 3;
 }
@@ -214,18 +211,7 @@ button:active {
   box-shadow: 0 0 20px #ffad32aa;
 }
 
-/* ПОЯВА КНОПОК МЕНЮ */
-#menu > button {
-  animation: buttonReveal 0.9s ease-out both;
-  animation-delay: 0.65s;
-}
-
-#bottomMenu {
-  animation: bottomMenuReveal 1s ease-out both;
-  animation-delay: 1s;
-}
-
-/* ГОЛОВНА КНОПКА ГРАТИ */
+/* АНІМАЦІЯ ТІЛЬКИ ДЛЯ КНОПКИ ГРАТИ */
 #start {
   min-width: 220px;
   padding: 18px 35px;
@@ -248,6 +234,11 @@ button:active {
 }
 
 /* НИЖНІ КРУГЛІ КНОПКИ */
+#bottomMenu {
+  animation: bottomMenuReveal 1s ease-out both;
+  animation-delay: 1s;
+}
+
 #bottomMenu button {
   background: linear-gradient(145deg, #303d49ee, #101820ee);
   border: 2px solid #ffb52e;
@@ -256,6 +247,11 @@ button:active {
     0 0 12px #ff9d0055,
     inset 0 0 12px #ffffff12,
     0 5px 12px #0009;
+}
+
+/* КНОПКА ВИБОРУ КАРТИ — НЕ ЗМІЩУЄТЬСЯ АНІМАЦІЄЮ */
+#mapButton {
+  animation: none !important;
 }
 
 /* ІГРОВЕ ПОЛЕ */
@@ -419,7 +415,7 @@ button:active {
   }
 }
 
-/* ПОЯВА КНОПОК */
+/* ПОЯВА КНОПКИ ГРАТИ */
 @keyframes buttonReveal {
   0% {
     opacity: 0;
@@ -437,15 +433,13 @@ button:active {
   }
 }
 
-/* ПОЯВА НИЖНЬОГО МЕНЮ */
+/* ПОЯВА НИЖНЬОГО МЕНЮ БЕЗ ЗМІЩЕННЯ */
 @keyframes bottomMenuReveal {
   0% {
     opacity: 0;
-    transform: translateY(35px);
   }
   100% {
     opacity: 1;
-    transform: translateY(0);
   }
 }
 
@@ -487,9 +481,8 @@ button:active {
   #menu,
   #menu h2,
   #menu h3,
-  #menu > button,
-  #bottomMenu,
-  #start {
+  #start,
+  #bottomMenu {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
   }
