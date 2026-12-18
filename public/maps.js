@@ -7,7 +7,7 @@
       id: "classic",
       name: "🌲 КЛАСИЧНА ЗОНА",
       requirement: 1,
-      description: "Зелена зона. Перша карта."
+      description: "Зелена місцевість. Перша карта."
     },
     {
       id: "city",
@@ -30,6 +30,7 @@
   ];
 
   let highestWave = 1;
+
   let unlockedMaps = {
     classic: true,
     city: false,
@@ -39,7 +40,12 @@
 
   let selectedMap = localStorage.getItem("xros_selected_map") || "classic";
 
+  if (!maps.some(map => map.id === selectedMap)) {
+    selectedMap = "classic";
+  }
+
   const style = document.createElement("style");
+
   style.textContent = `
     #mapPanel {
       display:none;
@@ -135,16 +141,19 @@
       font-weight:bold;
     }
   `;
+
   document.head.appendChild(style);
 
   const panel = document.createElement("div");
   panel.id = "mapPanel";
+
   panel.innerHTML = `
-    <h2>ВИБІР КАРТИ</h2>
+    <h2>🗺️ ВИБІР КАРТИ</h2>
     <div id="mapProgress">Завантаження прогресу...</div>
     <div id="mapCards"></div>
     <button id="mapClose">НАЗАД</button>
   `;
+
   document.body.appendChild(panel);
 
   const menu = document.getElementById("menu");
@@ -157,12 +166,14 @@
   const openButton = document.createElement("button");
   openButton.id = "mapOpenButton";
   openButton.textContent = "🗺️ ВИБІР КАРТИ";
+
   menu.appendChild(openButton);
 
   async function loadProgress() {
     if (!tg?.initData) {
       document.getElementById("mapProgress").textContent =
         "Відкрий гру через Telegram, щоб завантажити прогрес.";
+
       renderMaps();
       return;
     }
@@ -183,10 +194,13 @@
       unlockedMaps = result.unlockedMaps || unlockedMaps;
 
       renderMaps();
+
     } catch (error) {
       console.error("Map progress error:", error);
+
       document.getElementById("mapProgress").textContent =
         "Не вдалося завантажити прогрес.";
+
       renderMaps();
     }
   }
@@ -203,6 +217,7 @@
       const selected = selectedMap === map.id;
 
       const card = document.createElement("div");
+
       card.className =
         "mapCard" +
         (unlocked ? "" : " locked") +
@@ -222,12 +237,12 @@
         </button>
       `;
 
-      const button = card.querySelector("button");
-
       if (unlocked) {
-        button.addEventListener("click", () => {
+        card.querySelector("button").addEventListener("click", () => {
           selectedMap = map.id;
+
           localStorage.setItem("xros_selected_map", selectedMap);
+
           renderMaps();
         });
       }
@@ -245,10 +260,179 @@
     panel.style.display = "none";
   });
 
+  // =====================================
+  // MAP BACKGROUNDS
+  // =====================================
+
+  window.drawBackground = function() {
+    const map = selectedMap;
+
+    if (map === "classic") {
+      ctx.fillStyle = "#18251d";
+      ctx.fillRect(0, 0, width, height);
+
+      ctx.strokeStyle = "rgba(130,170,130,0.07)";
+      ctx.lineWidth = 1;
+
+      for (let x = 0; x < width; x += 40) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, height);
+        ctx.stroke();
+      }
+
+      for (let y = 0; y < height; y += 40) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(width, y);
+        ctx.stroke();
+      }
+    }
+
+    if (map === "city") {
+      ctx.fillStyle = "#292d32";
+      ctx.fillRect(0, 0, width, height);
+
+      // Міські дороги
+      ctx.fillStyle = "#41464c";
+      ctx.fillRect(width * 0.35, 0, width * 0.3, height);
+      ctx.fillRect(0, height * 0.4, width, height * 0.2);
+
+      // Розмітка
+      ctx.strokeStyle = "#d4c77c";
+      ctx.lineWidth = 3;
+      ctx.setLineDash([18, 18]);
+
+      ctx.beginPath();
+      ctx.moveTo(width / 2, 0);
+      ctx.lineTo(width / 2, height);
+      ctx.moveTo(0, height / 2);
+      ctx.lineTo(width, height / 2);
+      ctx.stroke();
+
+      ctx.setLineDash([]);
+
+      // Будівлі
+      ctx.fillStyle = "#55585c";
+
+      for (let x = 12; x < width; x += 95) {
+        for (let y = 12; y < height; y += 95) {
+          const centerX = width / 2;
+          const centerY = height / 2;
+
+          if (
+            x > centerX - 60 && x < centerX + 60 ||
+            y > centerY - 45 && y < centerY + 45
+          ) continue;
+
+          ctx.fillRect(x, y, 55, 55);
+
+          ctx.strokeStyle = "#777b80";
+          ctx.strokeRect(x, y, 55, 55);
+
+          ctx.fillStyle = "#34383c";
+          ctx.fillRect(x + 9, y + 9, 12, 12);
+          ctx.fillRect(x + 33, y + 9, 12, 12);
+          ctx.fillRect(x + 9, y + 33, 12, 12);
+          ctx.fillRect(x + 33, y + 33, 12, 12);
+
+          ctx.fillStyle = "#55585c";
+        }
+      }
+    }
+
+    if (map === "base") {
+      ctx.fillStyle = "#343a32";
+      ctx.fillRect(0, 0, width, height);
+
+      // Сітка бетонних плит
+      ctx.strokeStyle = "rgba(190,190,160,0.18)";
+      ctx.lineWidth = 2;
+
+      for (let x = 0; x < width; x += 65) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, height);
+        ctx.stroke();
+      }
+
+      for (let y = 0; y < height; y += 65) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(width, y);
+        ctx.stroke();
+      }
+
+      // Ангари
+      ctx.fillStyle = "#59634e";
+      ctx.fillRect(20, 25, 85, 55);
+      ctx.fillRect(width - 110, height - 85, 85, 55);
+
+      ctx.strokeStyle = "#a0a58c";
+      ctx.strokeRect(20, 25, 85, 55);
+      ctx.strokeRect(width - 110, height - 85, 85, 55);
+
+      // Жовті попереджувальні лінії
+      ctx.strokeStyle = "#d1b83d";
+      ctx.lineWidth = 5;
+
+      ctx.beginPath();
+      ctx.moveTo(0, height * 0.25);
+      ctx.lineTo(width, height * 0.25);
+      ctx.moveTo(0, height * 0.75);
+      ctx.lineTo(width, height * 0.75);
+      ctx.stroke();
+    }
+
+    if (map === "lab") {
+      ctx.fillStyle = "#101b29";
+      ctx.fillRect(0, 0, width, height);
+
+      // Технологічна сітка
+      ctx.strokeStyle = "rgba(50,220,220,0.15)";
+      ctx.lineWidth = 1;
+
+      for (let x = 0; x < width; x += 40) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, height);
+        ctx.stroke();
+      }
+
+      for (let y = 0; y < height; y += 40) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(width, y);
+        ctx.stroke();
+      }
+
+      // Лабораторні зони
+      ctx.fillStyle = "#1c3040";
+      ctx.fillRect(15, 15, 75, 65);
+      ctx.fillRect(width - 90, 15, 75, 65);
+      ctx.fillRect(15, height - 80, 75, 65);
+      ctx.fillRect(width - 90, height - 80, 75, 65);
+
+      ctx.strokeStyle = "#35d6dc";
+      ctx.lineWidth = 2;
+
+      ctx.strokeRect(15, 15, 75, 65);
+      ctx.strokeRect(width - 90, 15, 75, 65);
+      ctx.strokeRect(15, height - 80, 75, 65);
+      ctx.strokeRect(width - 90, height - 80, 75, 65);
+
+      // Світлові панелі
+      ctx.fillStyle = "rgba(35,230,220,0.25)";
+      ctx.fillRect(width / 2 - 35, 0, 70, 5);
+      ctx.fillRect(width / 2 - 35, height - 5, 70, 5);
+    }
+  };
+
   window.XROSMaps = {
     getSelectedMap() {
       return selectedMap;
     },
+
     refresh: loadProgress
   };
 
