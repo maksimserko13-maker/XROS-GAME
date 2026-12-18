@@ -1,9 +1,4 @@
 
-// =====================================
-// XROS GAMES — ZOMBIE SURVIVAL
-// SPECIAL ZOMBIES + BOSS UPDATE
-// =====================================
-
 const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
 
@@ -23,6 +18,7 @@ let running = false;
 let soundEnabled = true;
 let audio = null;
 let scoreSubmitted = false;
+let coinsClaimed = false;
 
 let width = 0;
 let height = 0;
@@ -33,12 +29,15 @@ let damageSoundTimer = 0;
 
 let kills = 0;
 let coins = 0;
+let roundCoins = 0;
 let wave = 1;
 let score = 0;
 
 let waveBannerTimer = 0;
 let waveBannerText = "";
 let bossSpawnedForWave = false;
+
+let currentRunId = null;
 
 const player = {
   x: 0,
@@ -63,6 +62,93 @@ const joystickState = {
 };
 
 let shooting = false;
+
+// =====================================
+// TELEGRAM + COINS
+// =====================================
+
+function getTelegram() {
+  return window.Telegram && window.Telegram.WebApp;
+}
+
+async function loadCoins() {
+  const tg = getTelegram();
+
+  if (!tg || !tg.initData) return;
+
+  try {
+    const response = await fetch(
+      "/api/claim-coins?initData=" + encodeURIComponent(tg.initData)
+    );
+
+    const result = await response.json();
+
+    if (!response.ok || !result.success) {
+      throw new Error(result.error || "Balance load failed");
+    }
+
+    coins = Number(result.coins || 0);
+    updateHUD();
+  } catch (error) {
+    console.error("Coins loading error:", error);
+  }
+}
+
+async function claimCoins() {
+  if (coinsClaimed || !currentRunId) return;
+
+  const tg = getTelegram();
+  const status = document.getElementById("saveStatus");
+
+  if (!tg || !tg.initData) {
+    if (status) {
+      status.textContent = "Відкрий гру через Telegram, щоб зберегти монети.";
+    }
+    return;
+  }
+
+  coinsClaimed = true;
+
+  if (status) status.textContent = "Збереження рекорду та монет...";
+
+  try {
+    const response = await fetch("/api/claim-coins", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        initData: tg.initData,
+        runId: currentRunId,
+        score: Math.min(1000000, Math.max(0, Math.floor(score)))
+      })
+    });
+
+    const result = await response.json();
+
+    if (!response.ok || !result.success) {
+      throw new Error(result.error || "Claim failed");
+    }
+
+    coins = Number(result.coins || 0);
+
+    if (status) {
+      status.textContent =
+        `✅ Рекорд збережено! +${result.coinsAwarded} монет`;
+    }
+
+    updateHUD();
+
+  } catch (error) {
+    console.error("Coins claim error:", error);
+
+    if (status) {
+      status.textContent = "❌ Не вдалося зберегти монети.";
+    }
+
+    coinsClaimed = false;
+  }
+}
 
 // =====================================
 // AUDIO
@@ -107,14 +193,12 @@ async function saveScore() {
   if (scoreSubmitted) return;
   scoreSubmitted = true;
 
-  const tg = window.Telegram && window.Telegram.WebApp;
+  const tg = getTelegram();
 
   if (!tg || !tg.initData) {
     if (status) status.textContent = "Відкрий гру через Telegram, щоб зберегти рекорд.";
     return;
   }
-
-  if (status) status.textContent = "Збереження рекорду...";
 
   try {
     const response = await fetch("/api/submit-score", {
@@ -132,12 +216,8 @@ async function saveScore() {
       throw new Error(result.error || "Save failed");
     }
 
-    if (status) status.textContent = "✅ Рекорд збережено!";
   } catch (error) {
     console.error("Score saving error:", error);
-
-    if (status) status.textContent = "❌ Не вдалося зберегти рекорд. Перевір інтернет.";
-
     scoreSubmitted = false;
   }
 }
@@ -173,10 +253,13 @@ resizeCanvas();
 
 function resetGame() {
   kills = 0;
-  coins = 0;
+  roundCoins = 0;
   wave = 1;
   score = 0;
   scoreSubmitted = false;
+  coinsClaimed = false;
+
+  currentRunId = crypto.randomUUID();
 
   player.x = width / 2;
   player.y = height / 2;
@@ -271,7 +354,6 @@ function spawnZombie() {
 
   let type = "normal";
 
-  // Нові типи з'являються з другої хвилі
   if (wave >= 2) {
     const roll = Math.random();
 
@@ -489,7 +571,6 @@ function startNewWave(newWave) {
 
   playSound(650, 0.25, "sine", 0.05);
 
-  // Дозволяємо новому босу з'явитися на кожній 5-й хвилі
   bossSpawnedForWave = false;
 
   if (wave % 5 === 0) {
@@ -528,8 +609,6 @@ function update(dt) {
 
   waveBannerTimer = Math.max(0, waveBannerTimer - dt);
 
-  // PLAYER MOVEMENT
-
   const moveX = joystickState.x;
   const moveY = joystickState.y;
   const length = Math.hypot(moveX, moveY);
@@ -542,8 +621,6 @@ function update(dt) {
   player.x = Math.max(player.radius, Math.min(width - player.radius, player.x));
   player.y = Math.max(player.radius, Math.min(height - player.radius, player.y));
 
-  // SHOOTING
-
   if (shooting) {
     shootTimer -= dt;
 
@@ -552,8 +629,6 @@ function update(dt) {
       shootTimer = 0.23;
     }
   }
-
-  // ZOMBIE SPAWNING
 
   spawnTimer -= dt;
 
@@ -564,8 +639,6 @@ function update(dt) {
     spawnTimer = spawnDelay;
   }
 
-  // ZOMBIE MOVEMENT AND ATTACKS
-
   for (const z of zombies) {
     const dx = player.x - z.x;
     const dy = player.y - z.y;
@@ -573,7 +646,6 @@ function update(dt) {
 
     z.phase += dt * (z.isBoss ? 2.5 : 5);
 
-    // RANGED ZOMBIE KEEPS DISTANCE
     if (z.type === "ranged") {
       if (distance > 145) {
         z.x += (dx / distance) * z.speed * dt;
@@ -593,8 +665,6 @@ function update(dt) {
       z.x += (dx / distance) * z.speed * dt;
       z.y += (dy / distance) * z.speed * dt;
     }
-
-    // CONTACT DAMAGE
 
     if (distance <= player.radius + z.radius - 3 && z.type !== "ranged") {
       z.attackTimer -= dt;
@@ -622,8 +692,6 @@ function update(dt) {
   }
 
   damageSoundTimer = Math.max(0, damageSoundTimer - dt);
-
-  // ENEMY PROJECTILES
 
   for (const b of enemyBullets) {
     b.x += b.vx * dt;
@@ -655,8 +723,6 @@ function update(dt) {
     b.y < height + 30
   );
 
-  // PLAYER BULLETS
-
   for (const b of bullets) {
     b.x += b.vx * dt;
     b.y += b.vy * dt;
@@ -677,7 +743,7 @@ function update(dt) {
           kills++;
 
           if (z.isBoss) {
-            coins += 50;
+            roundCoins += 50;
             score += 100;
 
             waveBannerText = "БОС ПЕРЕМОЖЕНИЙ!";
@@ -685,16 +751,16 @@ function update(dt) {
 
             playSound(750, 0.5, "sine", 0.07);
           } else if (z.type === "armored") {
-            coins += 10;
+            roundCoins += 10;
             score += 20;
           } else if (z.type === "fast") {
-            coins += 7;
+            roundCoins += 7;
             score += 15;
           } else if (z.type === "ranged") {
-            coins += 12;
+            roundCoins += 12;
             score += 25;
           } else {
-            coins += 5;
+            roundCoins += 5;
             score += 10;
           }
 
@@ -717,8 +783,6 @@ function update(dt) {
 
   zombies = zombies.filter(z => z.hp > 0);
 
-  // PARTICLES
-
   for (const p of particles) {
     p.x += p.vx * dt;
     p.y += p.vy * dt;
@@ -726,8 +790,6 @@ function update(dt) {
   }
 
   particles = particles.filter(p => p.life > 0);
-
-  // WAVES
 
   const newWave = 1 + Math.floor(kills / 10);
 
@@ -903,13 +965,11 @@ function drawSpecialZombie(z) {
 
   const wobble = Math.sin(z.phase) * 2;
 
-  // SHADOW
   ctx.fillStyle = "rgba(0,0,0,0.3)";
   ctx.beginPath();
   ctx.ellipse(2, 8, z.radius + 3, 10, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  // FAST ZOMBIE
   if (z.type === "fast") {
     ctx.fillStyle = "#ffad28";
 
@@ -927,7 +987,6 @@ function drawSpecialZombie(z) {
     ctx.fillRect(-4, 4, 8, 2);
   }
 
-  // ARMORED ZOMBIE
   if (z.type === "armored") {
     ctx.fillStyle = "#65717d";
 
@@ -948,7 +1007,6 @@ function drawSpecialZombie(z) {
     ctx.fillRect(3, -3, 4, 4);
   }
 
-  // RANGED ZOMBIE
   if (z.type === "ranged") {
     ctx.fillStyle = "#8b54c7";
 
@@ -970,7 +1028,6 @@ function drawSpecialZombie(z) {
     ctx.fillRect(-5, 5, 10, 3);
   }
 
-  // HEALTH BAR
   const barWidth = z.radius * 2;
 
   ctx.fillStyle = "#300";
@@ -1091,7 +1148,6 @@ function drawWaveAnnouncement() {
 function draw() {
   drawBackground();
 
-  // PLAYER BULLETS
   for (const b of bullets) {
     ctx.fillStyle = "#ffd66b";
     ctx.beginPath();
@@ -1099,7 +1155,6 @@ function draw() {
     ctx.fill();
   }
 
-  // ENEMY BULLETS
   for (const b of enemyBullets) {
     ctx.fillStyle = "#c77dff";
     ctx.shadowColor = "#b45cff";
@@ -1112,7 +1167,6 @@ function draw() {
     ctx.shadowBlur = 0;
   }
 
-  // ZOMBIES
   for (const z of zombies) {
     if (z.isBoss) {
       drawBoss(z);
@@ -1123,7 +1177,6 @@ function draw() {
     }
   }
 
-  // PARTICLES
   for (const p of particles) {
     ctx.globalAlpha = Math.max(0, p.life / 0.6);
     ctx.fillStyle = "#b8d78a";
@@ -1190,11 +1243,12 @@ function endGame() {
   gameOverScreen.style.display = "flex";
 
   document.getElementById("finalStats").textContent =
-    `Хвиля: ${wave} | Вбивства: ${kills} | Монети: ${coins} | Рахунок: ${score}`;
+    `Хвиля: ${wave} | Вбивства: ${kills} | Монети за гру: ${roundCoins} | Баланс: ${coins} | Рахунок: ${score}`;
 
   playSound(100, 0.4, "sawtooth", 0.05);
 
   saveScore();
+  claimCoins();
 }
 
 // =====================================
@@ -1214,3 +1268,9 @@ function gameLoop(timestamp) {
     requestAnimationFrame(gameLoop);
   }
 }
+
+// =====================================
+// LOAD SAVED COINS
+// =====================================
+
+loadCoins();
