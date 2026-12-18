@@ -129,16 +129,35 @@
       font-weight:bold;
     }
 
+    /* КНОПКА ВИБОРУ КАРТИ */
     #mapOpenButton {
+      position:absolute;
+      bottom:115px;
+      left:50%;
+      transform:translateX(-50%);
       display:block;
-      width:100%;
-      margin:10px 0;
+      width:calc(100% - 40px);
+      max-width:280px;
+      margin:0;
       padding:13px;
-      border:1px solid #4d7190;
-      border-radius:10px;
-      background:#172a3d;
+      border:1px solid #ff5555;
+      border-radius:12px;
+      background:linear-gradient(145deg,#702323,#260d12);
       color:white;
       font-weight:bold;
+      font-size:14px;
+      letter-spacing:1px;
+      box-shadow:
+        0 0 12px #ff252544,
+        inset 0 0 10px #ff252522,
+        0 4px 12px #000b;
+      z-index:10;
+      -webkit-tap-highlight-color:transparent;
+    }
+
+    #mapOpenButton:active {
+      transform:translateX(-50%) scale(.96);
+      box-shadow:0 0 22px #ff2525aa;
     }
   `;
 
@@ -293,12 +312,10 @@
       ctx.fillStyle = "#292d32";
       ctx.fillRect(0, 0, width, height);
 
-      // Міські дороги
       ctx.fillStyle = "#41464c";
       ctx.fillRect(width * 0.35, 0, width * 0.3, height);
       ctx.fillRect(0, height * 0.4, width, height * 0.2);
 
-      // Розмітка
       ctx.strokeStyle = "#d4c77c";
       ctx.lineWidth = 3;
       ctx.setLineDash([18, 18]);
@@ -312,7 +329,6 @@
 
       ctx.setLineDash([]);
 
-      // Будівлі
       ctx.fillStyle = "#55585c";
 
       for (let x = 12; x < width; x += 95) {
@@ -345,7 +361,6 @@
       ctx.fillStyle = "#343a32";
       ctx.fillRect(0, 0, width, height);
 
-      // Сітка бетонних плит
       ctx.strokeStyle = "rgba(190,190,160,0.18)";
       ctx.lineWidth = 2;
 
@@ -363,7 +378,6 @@
         ctx.stroke();
       }
 
-      // Ангари
       ctx.fillStyle = "#59634e";
       ctx.fillRect(20, 25, 85, 55);
       ctx.fillRect(width - 110, height - 85, 85, 55);
@@ -372,7 +386,6 @@
       ctx.strokeRect(20, 25, 85, 55);
       ctx.strokeRect(width - 110, height - 85, 85, 55);
 
-      // Жовті попереджувальні лінії
       ctx.strokeStyle = "#d1b83d";
       ctx.lineWidth = 5;
 
@@ -388,7 +401,6 @@
       ctx.fillStyle = "#101b29";
       ctx.fillRect(0, 0, width, height);
 
-      // Технологічна сітка
       ctx.strokeStyle = "rgba(50,220,220,0.15)";
       ctx.lineWidth = 1;
 
@@ -406,7 +418,6 @@
         ctx.stroke();
       }
 
-      // Лабораторні зони
       ctx.fillStyle = "#1c3040";
       ctx.fillRect(15, 15, 75, 65);
       ctx.fillRect(width - 90, 15, 75, 65);
@@ -421,7 +432,6 @@
       ctx.strokeRect(15, height - 80, 75, 65);
       ctx.strokeRect(width - 90, height - 80, 75, 65);
 
-      // Світлові панелі
       ctx.fillStyle = "rgba(35,230,220,0.25)";
       ctx.fillRect(width / 2 - 35, 0, 70, 5);
       ctx.fillRect(width / 2 - 35, height - 5, 70, 5);
