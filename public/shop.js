@@ -13,6 +13,22 @@
   let shopReady = false;
   let purchasing = false;
 
+  function getLanguage() {
+    try {
+      return localStorage.getItem("xros_language") || "uk";
+    } catch (error) {
+      return "uk";
+    }
+  }
+
+  function updateShopLanguage() {
+    const english = getLanguage() === "en";
+    button.textContent = english ? "🛒 SHOP" : "🛒 МАГАЗИН";
+
+    const title = document.querySelector("#shopPanel h2");
+    if (title) title.textContent = english ? "SHOP" : "МАГАЗИН";
+  }
+
   const style = document.createElement("style");
 
   style.textContent = `
@@ -138,7 +154,6 @@
       margin-top: 5px;
     }
 
-    /* КРАСИВА КНОПКА ПАУЗИ */
     #pauseButton {
       display: none;
       position: fixed;
@@ -156,7 +171,6 @@
       font-weight: bold;
       line-height: 1;
       text-align: center;
-      display: none;
       align-items: center;
       justify-content: center;
       box-shadow: 0 3px 12px #0009;
@@ -221,7 +235,6 @@
 
   const button = document.createElement("button");
   button.id = "shopButton";
-  button.textContent = "🛒 SHOP";
 
   const overlay = document.createElement("div");
   overlay.id = "shopOverlay";
@@ -238,6 +251,18 @@
 
   document.body.append(button, overlay);
 
+  updateShopLanguage();
+
+  // Слідкуємо за перемиканням мови.
+  const languageObserver = new MutationObserver(() => {
+    updateShopLanguage();
+  });
+
+  languageObserver.observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ["lang"]
+  });
+
   const panel = document.getElementById("shopPanel");
   const items = document.getElementById("shopItems");
   const balance = document.getElementById("shopBalance");
@@ -250,6 +275,8 @@
   function updateShop() {
     balance.textContent = `🪙 ${Number(coins || 0)}`;
     items.innerHTML = "";
+
+    const english = getLanguage() === "en";
 
     for (const [key, upgrade] of Object.entries(upgrades)) {
       const level = Number(levels[key] || 0);
@@ -268,16 +295,21 @@
 
       const levelText = document.createElement("div");
       levelText.className = "shopLevel";
-      levelText.textContent = `Рівень: ${level}/10`;
+      levelText.textContent = english
+        ? `Level: ${level}/10`
+        : `Рівень: ${level}/10`;
 
       const buy = document.createElement("button");
       buy.className = "shopBuy";
 
       if (level >= 10) {
-        buy.textContent = "МАКСИМАЛЬНИЙ РІВЕНЬ";
+        buy.textContent = english ? "MAX LEVEL" : "МАКСИМАЛЬНИЙ РІВЕНЬ";
         buy.disabled = true;
       } else {
-        buy.textContent = `КУПИТИ — 🪙 ${price}`;
+        buy.textContent = english
+          ? `BUY — 🪙 ${price}`
+          : `КУПИТИ — 🪙 ${price}`;
+
         buy.disabled = Number(coins || 0) < price;
         buy.addEventListener("click", () => purchase(key));
       }
@@ -289,11 +321,15 @@
 
   async function loadUpgrades() {
     if (!tg?.initData) {
-      message.textContent = "Відкрий гру через Telegram.";
+      message.textContent = getLanguage() === "en"
+        ? "Open the game through Telegram."
+        : "Відкрий гру через Telegram.";
       return;
     }
 
-    message.textContent = "Завантаження...";
+    message.textContent = getLanguage() === "en"
+      ? "Loading..."
+      : "Завантаження...";
 
     try {
       const response = await fetch(
@@ -317,7 +353,9 @@
 
     } catch (error) {
       console.error("Shop loading error:", error);
-      message.textContent = "❌ Не вдалося завантажити магазин.";
+      message.textContent = getLanguage() === "en"
+        ? "❌ Could not load shop."
+        : "❌ Не вдалося завантажити магазин.";
     }
   }
 
@@ -325,12 +363,16 @@
     if (purchasing || !shopReady) return;
 
     if (!tg?.initData) {
-      message.textContent = "Потрібно відкрити гру через Telegram.";
+      message.textContent = getLanguage() === "en"
+        ? "Open the game through Telegram."
+        : "Потрібно відкрити гру через Telegram.";
       return;
     }
 
     purchasing = true;
-    message.textContent = "Покупка...";
+    message.textContent = getLanguage() === "en"
+      ? "Purchasing..."
+      : "Покупка...";
 
     try {
       const response = await fetch("/api/purchase-upgrade", {
@@ -359,7 +401,10 @@
 
       if (typeof updateHUD === "function") updateHUD();
 
-      message.textContent = "✅ Покращення придбано!";
+      message.textContent = getLanguage() === "en"
+        ? "✅ Upgrade purchased!"
+        : "✅ Покращення придбано!";
+
       updateShop();
 
     } catch (error) {
@@ -435,7 +480,6 @@
   }
 
   function returnToMenu() {
-    // Поточний раунд не зберігаємо.
     running = false;
     shooting = false;
 
@@ -459,7 +503,6 @@
   resumeButton.addEventListener("click", resumeGame);
   homeButton.addEventListener("click", returnToMenu);
 
-  // SHOP ховається під час гри та рестарту.
   startButton.addEventListener("click", () => {
     button.style.display = "none";
     pauseButton.style.display = "flex";
@@ -478,7 +521,6 @@
     if (hud) hud.style.display = "flex";
   });
 
-  // Після завершення гри кнопки паузи та магазину ховаються.
   const gameOverObserver = new MutationObserver(() => {
     if (gameOverScreen.style.display === "flex") {
       pauseButton.style.display = "none";
