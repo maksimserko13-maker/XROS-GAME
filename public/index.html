@@ -1,24 +1,41 @@
+
 <!DOCTYPE html>
 <html lang="uk">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#080b12">
   <title>XROS GAMES — Zombie Survival</title>
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="/style.css">
 </head>
 <body>
-  <div id="game">
-    <h1>XROS GAMES</h1>
-    <div id="menu">
+
+  <main id="gameContainer">
+
+    <section id="menu">
+      <h1>XROS GAMES</h1>
       <h2>ZOMBIE SURVIVAL</h2>
-      <button id="start">ГРАТИ</button>
-    </div>
-    <canvas id="gameCanvas"></canvas>
-    <div id="controls">
-      <div id="joystick">🕹️</div>
-      <button id="shoot">СТРІЛЯТИ</button>
-    </div>
-  </div>
-  <script src="game.js"></script>
+      <button id="playButton">ГРАТИ</button>
+    </section>
+
+    <section id="gameScreen" style="display:none">
+      <div id="hud">
+        <span>❤️ <span id="health">100</span></span>
+        <span>🌊 Хвиля: <span id="wave">1</span></span>
+        <span>⭐ <span id="score">0</span></span>
+      </div>
+
+      <canvas id="gameCanvas"></canvas>
+
+      <div id="controls">
+        <div id="joystick">🕹️</div>
+        <button id="shootButton">🔫</button>
+      </div>
+    </section>
+
+  </main>
+
+  <script src="/game.js"></script>
+
 </body>
 </html>
