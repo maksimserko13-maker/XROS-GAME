@@ -1,0 +1,164 @@
+
+const crypto = require("crypto");
+const { createClient } = require("@supabase/supabase-js");
+
+const PRODUCTS = {
+  elite_skin: 100,
+  weapon_skin: 75,
+  fire_effect: 50
+};
+
+function verifyWebhookSecret(req) {
+  const expected = process.env.TELEGRAM_WEBHOOK_SECRET;
+  const received = req.headers["x-telegram-bot-api-secret-token"];
+
+  if (!expected || !received) return false;
+
+  const a = Buffer.from(expected);
+  const b = Buffer.from(received);
+
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+
+module.exports = async (req, res) => {
+  if (req.method !== "POST") {
+    return res.status(405).send("Method not allowed");
+  }
+
+  if (!verifyWebhookSecret(req)) {
+    return res.status(401).send("Unauthorized");
+  }
+
+  try {
+    const update = req.body || {};
+
+    const supabase = createClient(
+      process.env.SUPABASE_URL,
+      process.env.SUPABASE_SERVICE_ROLE_KEY
+    );
+
+    // Telegram питає, чи можна завершити оплату.
+    if (update.pre_checkout_query) {
+      const query = update.pre_checkout_query;
+      const parts = String(query.invoice_payload || "").split(":");
+
+      const telegramId = parts[1];
+      const itemId = parts[2];
+      const price = PRODUCTS[itemId];
+
+      let valid = Boolean(
+        telegramId &&
+        itemId &&
+        price &&
+        String(query.from.id) === telegramId
+      );
+
+      if (valid) {
+        const { data, error } = await supabase
+          .from("star_orders")
+          .select("payload, telegram_id, item_id, amount, currency, status")
+          .eq("payload", query.invoice_payload)
+          .maybeSingle();
+
+        valid = Boolean(
+          !error &&
+          data &&
+          data.telegram_id === telegramId &&
+          data.item_id === itemId &&
+          Number(data.amount) === Number(price) &&
+          data.currency === "XTR" &&
+          data.status === "pending"
+        );
+      }
+
+      const token = process.env.TELEGRAM_BOT_TOKEN;
+
+      const response = await fetch(
+        `https://api.telegram.org/bot${token}/answerPreCheckoutQuery`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            pre_checkout_query_id: query.id,
+            ok: valid,
+            ...(!valid ? {
+              error_message: "Замовлення недійсне. Спробуйте ще раз."
+            } : {})
+          })
+        }
+      );
+
+      const result = await response.json();
+
+      if (!response.ok || !result.ok) {
+        throw new Error("Pre-checkout response failed");
+      }
+
+      return res.status(200).json({ ok: true });
+    }
+
+    // Telegram підтвердив успішну оплату.
+    if (update.message?.successful_payment) {
+      const payment = update.message.successful_payment;
+      const telegramId = String(update.message.from.id);
+      const parts = String(payment.invoice_payload || "").split(":");
+
+      const payloadUserId = parts[1];
+      const itemId = parts[2];
+      const price = PRODUCTS[itemId];
+
+      if (
+        payment.currency !== "XTR" ||
+        !price ||
+        Number(payment.total_amount) !== price ||
+        payloadUserId !== telegramId ||
+        !payment.telegram_payment_charge_id
+      ) {
+        return res.status(400).send("Invalid payment");
+      }
+
+      const { data: order, error: orderError } = await supabase
+        .from("star_orders")
+        .select("*")
+        .eq("payload", payment.invoice_payload)
+        .maybeSingle();
+
+      if (orderError || !order) {
+        return res.status(400).send("Order not found");
+      }
+
+      if (
+        order.telegram_id !== telegramId ||
+        order.item_id !== itemId ||
+        Number(order.amount) !== price ||
+        order.currency !== "XTR"
+      ) {
+        return res.status(400).send("Order mismatch");
+      }
+
+      // Атомарна видача: одна транзакція, без повторного нарахування.
+      const { error: grantError } = await supabase.rpc(
+        "grant_star_exclusive",
+        {
+          p_payload: payment.invoice_payload,
+          p_telegram_id: telegramId,
+          p_item_id: itemId,
+          p_charge_id: payment.telegram_payment_charge_id
+        }
+      );
+
+      if (grantError) {
+        console.error("Exclusive grant error:", grantError.message);
+        return res.status(500).send("Grant failed");
+      }
+
+      return res.status(200).json({ ok: true });
+    }
+
+    return res.status(200).json({ ok: true });
+
+  } catch (error) {
+    console.error("Telegram webhook error:", error);
+    return res.status(500).send("Server error");
+  }
+};
