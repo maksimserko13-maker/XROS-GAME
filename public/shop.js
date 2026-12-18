@@ -3,31 +3,13 @@
   const tg = window.Telegram?.WebApp;
 
   const upgrades = {
-    damage: {
-      name: "🔫 СИЛА",
-      description: "Більше шкоди ворогам"
-    },
-    fire_rate: {
-      name: "⚡ ШВИДКІСТЬ СТРІЛЬБИ",
-      description: "Швидше здійснює постріли"
-    },
-    speed: {
-      name: "🏃 ШВИДКІСТЬ",
-      description: "Швидше пересування"
-    },
-    health: {
-      name: "❤️ ЗДОРОВ'Я",
-      description: "Більше запасу здоров'я"
-    }
+    damage: { name: "🔫 СИЛА", description: "Більше шкоди ворогам" },
+    fire_rate: { name: "⚡ ШВИДКІСТЬ СТРІЛЬБИ", description: "Швидше здійснює постріли" },
+    speed: { name: "🏃 ШВИДКІСТЬ", description: "Швидше пересування" },
+    health: { name: "❤️ ЗДОРОВ'Я", description: "Більше запасу здоров'я" }
   };
 
-  let levels = {
-    damage: 0,
-    fire_rate: 0,
-    speed: 0,
-    health: 0
-  };
-
+  let levels = { damage: 0, fire_rate: 0, speed: 0, health: 0 };
   let shopReady = false;
   let purchasing = false;
 
@@ -156,20 +138,29 @@
       margin-top: 5px;
     }
 
+    /* КРАСИВА КНОПКА ПАУЗИ */
     #pauseButton {
       display: none;
       position: fixed;
-      top: 54px;
+      top: 14px;
       right: 14px;
       z-index: 30;
-      width: 45px;
-      height: 45px;
-      border: 1px solid #ffffff66;
-      border-radius: 12px;
-      background: #17252ddd;
-      color: white;
+      width: 46px;
+      height: 46px;
+      padding: 0;
+      border: 2px solid #e6b64e;
+      border-radius: 50%;
+      background: linear-gradient(145deg,#263943,#101820);
+      color: #ffffff;
       font-size: 23px;
       font-weight: bold;
+      line-height: 1;
+      text-align: center;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 3px 12px #0009;
+      -webkit-tap-highlight-color: transparent;
     }
 
     #pauseOverlay {
@@ -306,8 +297,7 @@
 
     try {
       const response = await fetch(
-        "/api/get-upgrades?initData=" +
-        encodeURIComponent(tg.initData)
+        "/api/get-upgrades?initData=" + encodeURIComponent(tg.initData)
       );
 
       const result = await response.json();
@@ -316,11 +306,7 @@
         throw new Error(result.error || "Помилка завантаження");
       }
 
-      levels = {
-        ...levels,
-        ...result.upgrades
-      };
-
+      levels = { ...levels, ...result.upgrades };
       coins = Number(result.coins || 0);
 
       if (typeof updateHUD === "function") updateHUD();
@@ -349,9 +335,7 @@
     try {
       const response = await fetch("/api/purchase-upgrade", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json"
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           initData: tg.initData,
           upgrade: key
@@ -370,10 +354,7 @@
         throw new Error(purchaseResult.error || "Покупка не вдалася");
       }
 
-      levels[key] = Number(
-        purchaseResult.level || levels[key] + 1
-      );
-
+      levels[key] = Number(purchaseResult.level || levels[key] + 1);
       coins = Number(purchaseResult.coins ?? coins);
 
       if (typeof updateHUD === "function") updateHUD();
@@ -400,9 +381,7 @@
   });
 
   overlay.addEventListener("click", event => {
-    if (event.target === overlay) {
-      overlay.style.display = "none";
-    }
+    if (event.target === overlay) overlay.style.display = "none";
   });
 
   updateShop();
@@ -421,17 +400,12 @@
   pauseOverlay.innerHTML = `
     <div id="pausePanel">
       <h2>⏸ ПАУЗА</h2>
-      <button class="pauseAction" id="resumeButton">
-        ▶️ ПРОДОВЖИТИ
-      </button>
-      <button class="pauseAction" id="homeButton">
-        🏠 ГОЛОВНЕ МЕНЮ
-      </button>
+      <button class="pauseAction" id="resumeButton">▶️ ПРОДОВЖИТИ</button>
+      <button class="pauseAction" id="homeButton">🏠 ГОЛОВНЕ МЕНЮ</button>
     </div>
   `;
 
-  document.body.appendChild(pauseButton);
-  document.body.appendChild(pauseOverlay);
+  document.body.append(pauseButton, pauseOverlay);
 
   const resumeButton = document.getElementById("resumeButton");
   const homeButton = document.getElementById("homeButton");
@@ -442,9 +416,7 @@
     running = false;
     shooting = false;
 
-    if (typeof stopJoystick === "function") {
-      stopJoystick();
-    }
+    if (typeof stopJoystick === "function") stopJoystick();
 
     pauseButton.style.display = "none";
     pauseOverlay.style.display = "flex";
@@ -454,7 +426,7 @@
     if (pauseOverlay.style.display !== "flex") return;
 
     pauseOverlay.style.display = "none";
-    pauseButton.style.display = "block";
+    pauseButton.style.display = "flex";
 
     running = true;
     lastTime = performance.now();
@@ -463,37 +435,34 @@
   }
 
   function returnToMenu() {
-    // Не викликаємо saveScore() або claimCoins().
-    // Поточний раунд залишиться незбереженим.
-
+    // Поточний раунд не зберігаємо.
     running = false;
     shooting = false;
 
-    if (typeof stopJoystick === "function") {
-      stopJoystick();
-    }
+    if (typeof stopJoystick === "function") stopJoystick();
 
     pauseOverlay.style.display = "none";
     pauseButton.style.display = "none";
+    overlay.style.display = "none";
 
     controls.style.display = "none";
     gameOverScreen.style.display = "none";
     menu.style.display = "flex";
 
+    button.style.display = "block";
+
     const hud = document.getElementById("hud");
     if (hud) hud.style.display = "none";
-
-    // Закриваємо магазин, якщо він був відкритий.
-    overlay.style.display = "none";
   }
 
   pauseButton.addEventListener("click", pauseGame);
   resumeButton.addEventListener("click", resumeGame);
   homeButton.addEventListener("click", returnToMenu);
 
-  // Показуємо кнопку після початку нової гри або рестарту.
+  // SHOP ховається під час гри та рестарту.
   startButton.addEventListener("click", () => {
-    pauseButton.style.display = "block";
+    button.style.display = "none";
+    pauseButton.style.display = "flex";
     pauseOverlay.style.display = "none";
 
     const hud = document.getElementById("hud");
@@ -501,18 +470,20 @@
   });
 
   restartButton.addEventListener("click", () => {
-    pauseButton.style.display = "block";
+    button.style.display = "none";
+    pauseButton.style.display = "flex";
     pauseOverlay.style.display = "none";
 
     const hud = document.getElementById("hud");
     if (hud) hud.style.display = "flex";
   });
 
-  // Ховаємо паузу після завершення гри.
+  // Після завершення гри кнопки паузи та магазину ховаються.
   const gameOverObserver = new MutationObserver(() => {
     if (gameOverScreen.style.display === "flex") {
       pauseButton.style.display = "none";
       pauseOverlay.style.display = "none";
+      button.style.display = "none";
     }
   });
 
