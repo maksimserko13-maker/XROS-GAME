@@ -44,6 +44,7 @@ html, body {
   z-index: 5;
 }
 
+/* ГОЛОВНЕ МЕНЮ */
 #menu {
   position: absolute;
   inset: 0;
@@ -53,14 +54,38 @@ html, body {
   align-items: center;
   justify-content: center;
   gap: 25px;
-  background: #101820;
+  background:
+    radial-gradient(ellipse at center, #172b3b 0%, #101820 55%, #080b12 100%);
 }
 
+/* ЛОГОТИП XROS GAMES */
 #menu h2 {
-  color: #ffb52e;
-  font-size: 28px;
+  position: absolute;
+  top: 28px;
+  left: 22px;
+  width: auto;
+  color: #ffffff;
+  font-family: Arial, sans-serif;
+  font-size: 27px;
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  text-shadow:
+    0 0 5px #ffffff66,
+    0 0 12px #ffffff33;
 }
 
+#menu h2::after {
+  content: " GAMES";
+  color: #00c8ff;
+  text-shadow:
+    0 0 5px #00c8ff,
+    0 0 12px #00aaff,
+    0 0 24px #0077ff;
+}
+
+/* КНОПКИ */
 button {
   border: 2px solid #ffb52e;
   border-radius: 12px;
@@ -70,8 +95,15 @@ button {
   font-size: 18px;
   font-weight: bold;
   touch-action: none;
+  transition: 0.2s ease;
 }
 
+button:active {
+  transform: scale(0.96);
+  box-shadow: 0 0 15px #ffb52e88;
+}
+
+/* ІГРОВЕ ПОЛЕ */
 #gameCanvas {
   position: absolute;
   inset: 0;
