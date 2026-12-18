@@ -51,16 +51,13 @@ module.exports = async (req, res) => {
   }
 
   try {
-    const { initData, score, coinsEarned } = req.body || {};
+    const { initData, score } = req.body || {};
 
     if (
       typeof initData !== "string" ||
       !Number.isSafeInteger(score) ||
       score < 0 ||
-      score > 1000000 ||
-      !Number.isSafeInteger(coinsEarned) ||
-      coinsEarned < 0 ||
-      coinsEarned > 100000
+      score > 1000000
     ) {
       return res.status(400).json({ error: "Invalid data" });
     }
@@ -89,43 +86,45 @@ module.exports = async (req, res) => {
 
     if (findError) throw findError;
 
-    let newBalance;
-
-    if (existing) {
-      newBalance = Number(existing.coins || 0) + coinsEarned;
-
-      const { error } = await supabase
-        .from("leaderboard")
-        .update({
-          username,
-          score: Math.max(Number(existing.score || 0), score),
-          coins: newBalance
-        })
-        .eq("id", existing.id);
-
-      if (error) throw error;
-    } else {
-      newBalance = coinsEarned;
-
+    if (!existing) {
       const { error } = await supabase
         .from("leaderboard")
         .insert({
           telegram_id: telegramId,
           username,
           score,
-          coins: newBalance
+          coins: 0
         });
+
+      if (error) throw error;
+    } else {
+      const { error } = await supabase
+        .from("leaderboard")
+        .update({
+          username,
+          score: Math.max(Number(existing.score || 0), score)
+        })
+        .eq("id", existing.id);
 
       if (error) throw error;
     }
 
+    const { data: balance, error: balanceError } = await supabase
+      .from("leaderboard")
+      .select("coins")
+      .eq("telegram_id", telegramId)
+      .single();
+
+    if (balanceError) throw balanceError;
+
     return res.status(200).json({
       success: true,
-      coins: newBalance
+      coins: Number(balance.coins || 0)
     });
 
   } catch (error) {
     console.error("Submit score error:", error);
+
     return res.status(500).json({
       error: "Could not save score"
     });
