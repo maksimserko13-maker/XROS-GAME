@@ -1,7 +1,7 @@
 
 // =====================================
 // XROS GAMES — ZOMBIE SURVIVAL
-// HARDER WAVES UPDATE
+// SPECIAL ZOMBIES + BOSS UPDATE
 // =====================================
 
 const canvas = document.getElementById("gameCanvas");
@@ -52,6 +52,7 @@ const player = {
 
 let zombies = [];
 let bullets = [];
+let enemyBullets = [];
 let particles = [];
 
 const joystickState = {
@@ -97,7 +98,7 @@ function playSound(frequency = 300, duration = 0.08, type = "square", volume = 0
 }
 
 // =====================================
-// SAVE SCORE TO ONLINE LEADERBOARD
+// ONLINE LEADERBOARD
 // =====================================
 
 async function saveScore() {
@@ -109,22 +110,16 @@ async function saveScore() {
   const tg = window.Telegram && window.Telegram.WebApp;
 
   if (!tg || !tg.initData) {
-    if (status) {
-      status.textContent = "Відкрий гру через Telegram, щоб зберегти рекорд.";
-    }
+    if (status) status.textContent = "Відкрий гру через Telegram, щоб зберегти рекорд.";
     return;
   }
 
-  if (status) {
-    status.textContent = "Збереження рекорду...";
-  }
+  if (status) status.textContent = "Збереження рекорду...";
 
   try {
     const response = await fetch("/api/submit-score", {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json"
-      },
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         initData: tg.initData,
         score: Math.min(1000000, Math.max(0, Math.floor(score)))
@@ -137,15 +132,11 @@ async function saveScore() {
       throw new Error(result.error || "Save failed");
     }
 
-    if (status) {
-      status.textContent = "✅ Рекорд збережено!";
-    }
+    if (status) status.textContent = "✅ Рекорд збережено!";
   } catch (error) {
     console.error("Score saving error:", error);
 
-    if (status) {
-      status.textContent = "❌ Не вдалося зберегти рекорд. Перевір інтернет.";
-    }
+    if (status) status.textContent = "❌ Не вдалося зберегти рекорд. Перевір інтернет.";
 
     scoreSubmitted = false;
   }
@@ -177,7 +168,7 @@ window.addEventListener("resize", resizeCanvas);
 resizeCanvas();
 
 // =====================================
-// GAME RESET
+// RESET GAME
 // =====================================
 
 function resetGame() {
@@ -194,11 +185,14 @@ function resetGame() {
 
   zombies = [];
   bullets = [];
+  enemyBullets = [];
   particles = [];
 
   spawnTimer = 0;
   shootTimer = 0;
   damageSoundTimer = 0;
+
+  shooting = false;
 
   waveBannerTimer = 2;
   waveBannerText = "ХВИЛЯ 1";
@@ -269,32 +263,68 @@ function getSpawnPosition() {
 }
 
 // =====================================
-// NORMAL ZOMBIE SPAWN
+// ZOMBIE SPAWN
 // =====================================
 
 function spawnZombie() {
   const position = getSpawnPosition();
 
-  const hp = 2 + Math.floor((wave - 1) / 3);
-  const speed = 32 + Math.random() * 20 + wave * 2.5;
+  let type = "normal";
+
+  // Нові типи з'являються з другої хвилі
+  if (wave >= 2) {
+    const roll = Math.random();
+
+    if (roll < 0.18) {
+      type = "fast";
+    } else if (roll < 0.36) {
+      type = "armored";
+    } else if (roll < 0.50) {
+      type = "ranged";
+    }
+  }
+
+  let hp = 2 + Math.floor((wave - 1) / 3);
+  let speed = 32 + Math.random() * 20 + wave * 2.5;
+  let radius = 14 + Math.random() * 4;
+
+  if (type === "fast") {
+    hp = 1 + Math.floor(wave / 5);
+    speed *= 1.8;
+    radius = 12;
+  }
+
+  if (type === "armored") {
+    hp = 5 + Math.floor(wave / 2);
+    speed *= 0.65;
+    radius = 19;
+  }
+
+  if (type === "ranged") {
+    hp = 3 + Math.floor(wave / 4);
+    speed *= 0.75;
+    radius = 16;
+  }
 
   zombies.push({
     x: position.x,
     y: position.y,
-    radius: 14 + Math.random() * 4,
+    radius,
     speed,
     hp,
     maxHp: hp,
     attackTimer: 0,
+    shotTimer: 1 + Math.random() * 1.5,
     phase: Math.random() * Math.PI * 2,
-    isBoss: false
+    isBoss: false,
+    type
   });
 
   playSound(120, 0.13, "sawtooth", 0.025);
 }
 
 // =====================================
-// BOSS SPAWN — EVERY 5 WAVES
+// BOSS SPAWN
 // =====================================
 
 function spawnBoss() {
@@ -314,7 +344,8 @@ function spawnBoss() {
     maxHp: bossHp,
     attackTimer: 0,
     phase: 0,
-    isBoss: true
+    isBoss: true,
+    type: "boss"
   });
 
   waveBannerText = "⚠ БОС НАБЛИЖАЄТЬСЯ!";
@@ -458,11 +489,34 @@ function startNewWave(newWave) {
 
   playSound(650, 0.25, "sine", 0.05);
 
+  // Дозволяємо новому босу з'явитися на кожній 5-й хвилі
+  bossSpawnedForWave = false;
+
   if (wave % 5 === 0) {
     spawnBoss();
   }
 
   updateHUD();
+}
+
+// =====================================
+// ENEMY PROJECTILE
+// =====================================
+
+function shootEnemyProjectile(z) {
+  const dx = player.x - z.x;
+  const dy = player.y - z.y;
+  const angle = Math.atan2(dy, dx);
+
+  enemyBullets.push({
+    x: z.x,
+    y: z.y,
+    vx: Math.cos(angle) * 190,
+    vy: Math.sin(angle) * 190,
+    life: 2.5
+  });
+
+  playSound(260, 0.08, "triangle", 0.025);
 }
 
 // =====================================
@@ -478,7 +532,6 @@ function update(dt) {
 
   const moveX = joystickState.x;
   const moveY = joystickState.y;
-
   const length = Math.hypot(moveX, moveY);
 
   if (length > 0.05) {
@@ -500,7 +553,7 @@ function update(dt) {
     }
   }
 
-  // MORE ZOMBIES WITH EACH WAVE
+  // ZOMBIE SPAWNING
 
   spawnTimer -= dt;
 
@@ -511,7 +564,7 @@ function update(dt) {
     spawnTimer = spawnDelay;
   }
 
-  // ZOMBIES
+  // ZOMBIE MOVEMENT AND ATTACKS
 
   for (const z of zombies) {
     const dx = player.x - z.x;
@@ -520,10 +573,30 @@ function update(dt) {
 
     z.phase += dt * (z.isBoss ? 2.5 : 5);
 
-    if (distance > player.radius + z.radius - 3) {
+    // RANGED ZOMBIE KEEPS DISTANCE
+    if (z.type === "ranged") {
+      if (distance > 145) {
+        z.x += (dx / distance) * z.speed * dt;
+        z.y += (dy / distance) * z.speed * dt;
+      } else if (distance < 110) {
+        z.x -= (dx / distance) * z.speed * dt;
+        z.y -= (dy / distance) * z.speed * dt;
+      }
+
+      z.shotTimer -= dt;
+
+      if (z.shotTimer <= 0 && distance < 420) {
+        shootEnemyProjectile(z);
+        z.shotTimer = 2.2;
+      }
+    } else if (distance > player.radius + z.radius - 3) {
       z.x += (dx / distance) * z.speed * dt;
       z.y += (dy / distance) * z.speed * dt;
-    } else {
+    }
+
+    // CONTACT DAMAGE
+
+    if (distance <= player.radius + z.radius - 3 && z.type !== "ranged") {
       z.attackTimer -= dt;
 
       if (z.attackTimer <= 0) {
@@ -550,7 +623,39 @@ function update(dt) {
 
   damageSoundTimer = Math.max(0, damageSoundTimer - dt);
 
-  // BULLETS
+  // ENEMY PROJECTILES
+
+  for (const b of enemyBullets) {
+    b.x += b.vx * dt;
+    b.y += b.vy * dt;
+    b.life -= dt;
+
+    const distance = Math.hypot(player.x - b.x, player.y - b.y);
+
+    if (distance < player.radius + 6 && b.life > 0) {
+      b.life = 0;
+      player.hp -= 10;
+
+      playSound(85, 0.2, "sawtooth", 0.04);
+      updateHUD();
+
+      if (player.hp <= 0) {
+        player.hp = 0;
+        endGame();
+        return;
+      }
+    }
+  }
+
+  enemyBullets = enemyBullets.filter(b =>
+    b.life > 0 &&
+    b.x > -30 &&
+    b.x < width + 30 &&
+    b.y > -30 &&
+    b.y < height + 30
+  );
+
+  // PLAYER BULLETS
 
   for (const b of bullets) {
     b.x += b.vx * dt;
@@ -579,6 +684,15 @@ function update(dt) {
             waveBannerTimer = 2.5;
 
             playSound(750, 0.5, "sine", 0.07);
+          } else if (z.type === "armored") {
+            coins += 10;
+            score += 20;
+          } else if (z.type === "fast") {
+            coins += 7;
+            score += 15;
+          } else if (z.type === "ranged") {
+            coins += 12;
+            score += 25;
           } else {
             coins += 5;
             score += 10;
@@ -780,6 +894,100 @@ function drawZombie(z) {
 }
 
 // =====================================
+// DRAW SPECIAL ZOMBIE
+// =====================================
+
+function drawSpecialZombie(z) {
+  ctx.save();
+  ctx.translate(z.x, z.y);
+
+  const wobble = Math.sin(z.phase) * 2;
+
+  // SHADOW
+  ctx.fillStyle = "rgba(0,0,0,0.3)";
+  ctx.beginPath();
+  ctx.ellipse(2, 8, z.radius + 3, 10, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // FAST ZOMBIE
+  if (z.type === "fast") {
+    ctx.fillStyle = "#ffad28";
+
+    ctx.beginPath();
+    ctx.arc(0, 0, z.radius, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "#fff1bd";
+    ctx.beginPath();
+    ctx.arc(-4, -3 + wobble, 2, 0, Math.PI * 2);
+    ctx.arc(4, -3 - wobble, 2, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "#7a3d12";
+    ctx.fillRect(-4, 4, 8, 2);
+  }
+
+  // ARMORED ZOMBIE
+  if (z.type === "armored") {
+    ctx.fillStyle = "#65717d";
+
+    ctx.beginPath();
+    ctx.arc(0, 0, z.radius, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = "#c5d0dc";
+    ctx.lineWidth = 4;
+    ctx.stroke();
+
+    ctx.fillStyle = "#aab7c4";
+    ctx.fillRect(-12, -8, 24, 7);
+    ctx.fillRect(-12, 3, 24, 7);
+
+    ctx.fillStyle = "#ffdf80";
+    ctx.fillRect(-7, -3, 4, 4);
+    ctx.fillRect(3, -3, 4, 4);
+  }
+
+  // RANGED ZOMBIE
+  if (z.type === "ranged") {
+    ctx.fillStyle = "#8b54c7";
+
+    ctx.beginPath();
+    ctx.arc(0, 0, z.radius, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = "#d5a5ff";
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    ctx.fillStyle = "#f3d9ff";
+    ctx.beginPath();
+    ctx.arc(-4, -3 + wobble, 2.5, 0, Math.PI * 2);
+    ctx.arc(4, -3 - wobble, 2.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "#4a2473";
+    ctx.fillRect(-5, 5, 10, 3);
+  }
+
+  // HEALTH BAR
+  const barWidth = z.radius * 2;
+
+  ctx.fillStyle = "#300";
+  ctx.fillRect(-barWidth / 2, -z.radius - 9, barWidth, 4);
+
+  ctx.fillStyle = "#65e36e";
+  ctx.fillRect(
+    -barWidth / 2,
+    -z.radius - 9,
+    barWidth * Math.max(0, z.hp / z.maxHp),
+    4
+  );
+
+  ctx.restore();
+}
+
+// =====================================
 // DRAW BOSS
 // =====================================
 
@@ -789,13 +997,11 @@ function drawBoss(z) {
 
   const wobble = Math.sin(z.phase) * 3;
 
-  // Shadow
   ctx.fillStyle = "rgba(0,0,0,0.45)";
   ctx.beginPath();
   ctx.ellipse(3, 12, 34, 17, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  // Arms
   ctx.strokeStyle = "#713b35";
   ctx.lineWidth = 12;
   ctx.lineCap = "round";
@@ -807,7 +1013,6 @@ function drawBoss(z) {
   ctx.lineTo(32, 12 - wobble);
   ctx.stroke();
 
-  // Body
   const gradient = ctx.createRadialGradient(-10, -10, 3, 0, 0, 35);
   gradient.addColorStop(0, "#d46a4c");
   gradient.addColorStop(1, "#702b2b");
@@ -817,13 +1022,11 @@ function drawBoss(z) {
   ctx.ellipse(0, 3, 25, 30, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  // Head
   ctx.fillStyle = "#a94c3e";
   ctx.beginPath();
   ctx.arc(0, -22, 20, 0, Math.PI * 2);
   ctx.fill();
 
-  // Eyes
   ctx.fillStyle = "#fff1a1";
   ctx.beginPath();
   ctx.arc(-8, -24, 4, 0, Math.PI * 2);
@@ -836,11 +1039,9 @@ function drawBoss(z) {
   ctx.arc(8, -24, 2, 0, Math.PI * 2);
   ctx.fill();
 
-  // Mouth
   ctx.fillStyle = "#351b1b";
   ctx.fillRect(-8, -12, 16, 5);
 
-  // Boss health bar
   const barWidth = 58;
   const healthPercent = Math.max(0, z.hp / z.maxHp);
 
@@ -884,12 +1085,13 @@ function drawWaveAnnouncement() {
 }
 
 // =====================================
-// DRAW
+// DRAW GAME
 // =====================================
 
 function draw() {
   drawBackground();
 
+  // PLAYER BULLETS
   for (const b of bullets) {
     ctx.fillStyle = "#ffd66b";
     ctx.beginPath();
@@ -897,17 +1099,35 @@ function draw() {
     ctx.fill();
   }
 
+  // ENEMY BULLETS
+  for (const b of enemyBullets) {
+    ctx.fillStyle = "#c77dff";
+    ctx.shadowColor = "#b45cff";
+    ctx.shadowBlur = 12;
+
+    ctx.beginPath();
+    ctx.arc(b.x, b.y, 6, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.shadowBlur = 0;
+  }
+
+  // ZOMBIES
   for (const z of zombies) {
     if (z.isBoss) {
       drawBoss(z);
+    } else if (z.type && z.type !== "normal") {
+      drawSpecialZombie(z);
     } else {
       drawZombie(z);
     }
   }
 
+  // PARTICLES
   for (const p of particles) {
     ctx.globalAlpha = Math.max(0, p.life / 0.6);
     ctx.fillStyle = "#b8d78a";
+
     ctx.beginPath();
     ctx.arc(p.x, p.y, 3, 0, Math.PI * 2);
     ctx.fill();
