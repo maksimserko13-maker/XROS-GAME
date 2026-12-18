@@ -1,3 +1,4 @@
+
 * {
   box-sizing: border-box;
   margin: 0;
@@ -58,7 +59,7 @@ html, body {
     url("menu-bg.jpeg") center center / cover no-repeat;
 }
 
-/* ЛОГОТИП XROS GAMES */
+/* ЛОГОТИП */
 #menu h2 {
   position: absolute;
   top: calc(env(safe-area-inset-top, 0px) + 10px);
@@ -76,12 +77,10 @@ html, body {
     0 0 12px #ffffff33;
 }
 
-/* XROS — БІЛИЙ */
 #menu h2 .logo-xros {
   color: #ffffff !important;
 }
 
-/* GAMES — БЛАКИТНИЙ */
 #menu h2 .logo-games {
   color: #35d9ff !important;
   text-shadow:
@@ -90,7 +89,6 @@ html, body {
     0 0 18px #008cff;
 }
 
-/* ВИМИКАЄМО СТАРИЙ ДОДАТКОВИЙ ТЕКСТ */
 #menu h2::after {
   content: none !important;
 }
@@ -124,7 +122,9 @@ button:active {
   touch-action: none;
 }
 
+/* КЕРУВАННЯ — ПРИХОВАНЕ В МЕНЮ */
 #controls {
+  display: none;
   position: absolute;
   inset: 0;
   pointer-events: none;
@@ -177,6 +177,16 @@ button:active {
   touch-action: none;
 }
 
+/* HUD — ТІЛЬКИ ПІД ЧАС ГРИ */
+#hud {
+  display: none;
+}
+
+#menu:not([style*="display: none"]) ~ #hud {
+  display: none !important;
+}
+
+/* ЕКРАН ЗАВЕРШЕННЯ */
 #gameOver {
   position: absolute;
   inset: 0;
