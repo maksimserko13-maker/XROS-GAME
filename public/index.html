@@ -6,36 +6,38 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <meta name="theme-color" content="#080b12">
   <title>XROS GAMES — Zombie Survival</title>
-  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
-  <main id="gameContainer">
+  <div id="game">
 
-    <section id="menu">
-      <h1>XROS GAMES</h1>
+    <h1>XROS GAMES</h1>
+
+    <div id="menu">
       <h2>ZOMBIE SURVIVAL</h2>
-      <button id="playButton">ГРАТИ</button>
-    </section>
+      <button id="start">ГРАТИ</button>
+      <button id="soundToggle">ЗВУК: УВІМКНЕНО</button>
+    </div>
 
-    <section id="gameScreen" style="display:none">
-      <div id="hud">
-        <span>❤️ <span id="health">100</span></span>
-        <span>🌊 Хвиля: <span id="wave">1</span></span>
-        <span>⭐ <span id="score">0</span></span>
+    <canvas id="gameCanvas"></canvas>
+
+    <div id="controls">
+      <div id="joystick">
+        <div id="joystickKnob"></div>
       </div>
+      <button id="shoot">СТРІЛЯТИ</button>
+    </div>
 
-      <canvas id="gameCanvas"></canvas>
+    <div id="gameOver" style="display:none">
+      <h2>ГРУ ЗАВЕРШЕНО</h2>
+      <p id="finalStats"></p>
+      <button id="restart">ЩЕ РАЗ</button>
+    </div>
 
-      <div id="controls">
-        <div id="joystick">🕹️</div>
-        <button id="shootButton">🔫</button>
-      </div>
-    </section>
+  </div>
 
-  </main>
-
-  <script src="/game.js"></script>
+  <script src="game.js"></script>
 
 </body>
 </html>
