@@ -1,4 +1,3 @@
-
 (() => {
   const tg = window.Telegram?.WebApp;
 
@@ -253,7 +252,6 @@
 
   updateShopLanguage();
 
-  // Слідкуємо за перемиканням мови.
   const languageObserver = new MutationObserver(() => {
     updateShopLanguage();
   });
@@ -271,6 +269,101 @@
   panel.addEventListener("touchmove", event => {
     event.stopPropagation();
   }, { passive: true });
+
+  // =========================
+  // КЕРУВАННЯ ВИДИМІСТЮ МАГАЗИНУ
+  // =========================
+
+  function isVisible(element) {
+    if (!element) return false;
+
+    const style = window.getComputedStyle(element);
+
+    return style.display !== "none" &&
+      style.visibility !== "hidden" &&
+      Number(style.opacity) !== 0;
+  }
+
+  function isSecondaryPanelOpen() {
+    const selectors = [
+      "#settingsPanel",
+      "#settingsMenu",
+      "#leaderboardPanel",
+      "#recordsPanel",
+      "#recordPanel",
+      "#aboutPanel",
+      "#infoPanel",
+      "#informationPanel"
+    ];
+
+    for (const selector of selectors) {
+      const element = document.querySelector(selector);
+
+      if (element && isVisible(element)) {
+        return true;
+      }
+    }
+
+    return false;
+  }
+
+  function updateShopVisibility() {
+    if (!button) return;
+
+    const menuVisible = isVisible(menu);
+    const gameRunning = typeof running !== "undefined" && running;
+    const gameOverVisible = isVisible(gameOverScreen);
+    const secondaryPanelOpen = isSecondaryPanelOpen();
+
+    if (
+      menuVisible &&
+      !gameRunning &&
+      !gameOverVisible &&
+      !secondaryPanelOpen &&
+      overlay.style.display !== "flex"
+    ) {
+      button.style.display = "block";
+    } else {
+      button.style.display = "none";
+    }
+  }
+
+  // Стежимо за відкриттям і закриттям меню.
+  const menuObserver = new MutationObserver(() => {
+    updateShopVisibility();
+  });
+
+  menuObserver.observe(document.body, {
+    childList: true,
+    subtree: true,
+    attributes: true,
+    attributeFilter: ["style", "class", "hidden"]
+  });
+
+  // Якщо натиснули налаштування, рекорди або інформацію —
+  // ховаємо кнопку магазину.
+  menu.addEventListener("click", event => {
+    const clicked = event.target.closest("button");
+
+    if (!clicked) return;
+
+    const text = (clicked.textContent || "").toLowerCase();
+
+    if (
+      text.includes("налаштування") ||
+      text.includes("settings") ||
+      text.includes("рекорди") ||
+      text.includes("records") ||
+      text.includes("інформація") ||
+      text.includes("інформац") ||
+      text.includes("about") ||
+      text.includes("info")
+    ) {
+      button.style.display = "none";
+    }
+
+    setTimeout(updateShopVisibility, 100);
+  });
 
   function updateShop() {
     balance.textContent = `🪙 ${Number(coins || 0)}`;
@@ -423,10 +516,14 @@
 
   document.getElementById("shopClose").addEventListener("click", () => {
     overlay.style.display = "none";
+    updateShopVisibility();
   });
 
   overlay.addEventListener("click", event => {
-    if (event.target === overlay) overlay.style.display = "none";
+    if (event.target === overlay) {
+      overlay.style.display = "none";
+      updateShopVisibility();
+    }
   });
 
   updateShop();
@@ -497,6 +594,8 @@
 
     const hud = document.getElementById("hud");
     if (hud) hud.style.display = "none";
+
+    updateShopVisibility();
   }
 
   pauseButton.addEventListener("click", pauseGame);
