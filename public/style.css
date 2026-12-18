@@ -1,4 +1,6 @@
+
 @import url('https://fonts.googleapis.com/css2?family=Black+Ops+One&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@700;800;900&display=swap');
 
 * {
   box-sizing: border-box;
@@ -119,30 +121,34 @@ html, body {
   z-index: 3;
 }
 
-/* ЛОГОТИП XROS GAMES */
+/* ЄДИНИЙ СТИЛЬ ЛОГОТИПА XROS GAMES */
 #menu h2 {
   position: absolute;
   top: calc(env(safe-area-inset-top, 0px) + 10px);
   left: calc(env(safe-area-inset-left, 0px) + 10px);
   width: auto;
-  font-family: Arial, sans-serif;
+  font-family: 'Orbitron', sans-serif !important;
   font-size: 18px !important;
   font-weight: 900;
-  font-style: italic;
+  font-style: normal;
   letter-spacing: 1.5px;
   text-transform: uppercase;
-  color: #ffffff !important;
-  animation: logoPulse 2.8s ease-in-out infinite;
+  white-space: nowrap;
+  color: #e8edf2 !important;
+  text-shadow:
+    0 0 8px #dce5ee88,
+    0 0 18px #aab9c866 !important;
+  animation: none !important;
 }
 
-#menu h2 .logo-xros {
-  color: #ffffff !important;
-  animation: xrosGlow 2.8s ease-in-out infinite;
-}
-
+#menu h2 .logo-xros,
 #menu h2 .logo-games {
-  color: #35d9ff !important;
-  animation: gamesGlow 2.8s ease-in-out infinite;
+  font-family: 'Orbitron', sans-serif !important;
+  color: #e8edf2 !important;
+  text-shadow:
+    0 0 8px #dce5ee88,
+    0 0 18px #aab9c866 !important;
+  animation: none !important;
 }
 
 #menu h2::after {
@@ -348,47 +354,5 @@ button:active {
       0 -250px, 40px -300px, 100px -200px, 70px -350px,
       180px -260px, 120px -190px, 250px -300px, 300px -220px;
     opacity: 0.65;
-  }
-}
-
-/* ПУЛЬСАЦІЯ ЛОГОТИПА */
-@keyframes logoPulse {
-  0%, 100% {
-    transform: scale(1);
-  }
-  50% {
-    transform: scale(1.045);
-  }
-}
-
-@keyframes xrosGlow {
-  0%, 100% {
-    text-shadow:
-      0 0 4px #ffffff,
-      0 0 10px #ff4545,
-      0 0 18px #ff1717;
-  }
-  50% {
-    text-shadow:
-      0 0 7px #ffffff,
-      0 0 16px #ff2020,
-      0 0 28px #ff0000,
-      0 0 38px #a00000;
-  }
-}
-
-@keyframes gamesGlow {
-  0%, 100% {
-    text-shadow:
-      0 0 4px #35d9ff,
-      0 0 10px #00bfff,
-      0 0 18px #008cff;
-  }
-  50% {
-    text-shadow:
-      0 0 7px #ffffff,
-      0 0 15px #35d9ff,
-      0 0 26px #00bfff,
-      0 0 38px #008cff;
   }
 }
