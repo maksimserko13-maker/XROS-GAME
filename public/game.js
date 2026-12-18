@@ -32,6 +32,7 @@ let coins = 0;
 let roundCoins = 0;
 let wave = 1;
 let score = 0;
+let highestWave = 1;
 
 let waveBannerTimer = 0;
 let waveBannerText = "";
@@ -64,7 +65,7 @@ const joystickState = {
 let shooting = false;
 
 // =====================================
-// TELEGRAM + COINS
+// TELEGRAM + COINS + MAP PROGRESS
 // =====================================
 
 function getTelegram() {
@@ -88,6 +89,8 @@ async function loadCoins() {
     }
 
     coins = Number(result.coins || 0);
+    highestWave = Number(result.highestWave || 1);
+
     updateHUD();
   } catch (error) {
     console.error("Coins loading error:", error);
@@ -120,7 +123,8 @@ async function claimCoins() {
       body: JSON.stringify({
         initData: tg.initData,
         runId: currentRunId,
-        score: Math.min(1000000, Math.max(0, Math.floor(score)))
+        score: Math.min(1000000, Math.max(0, Math.floor(score))),
+        wave: Math.max(1, Math.floor(wave))
       })
     });
 
@@ -131,10 +135,11 @@ async function claimCoins() {
     }
 
     coins = Number(result.coins || 0);
+    highestWave = Number(result.highestWave || highestWave);
 
     if (status) {
       status.textContent =
-        `✅ Рекорд збережено! +${result.coinsAwarded} монет`;
+        `✅ Прогрес збережено! Хвиля ${highestWave} | +${result.coinsAwarded} монет`;
     }
 
     updateHUD();
