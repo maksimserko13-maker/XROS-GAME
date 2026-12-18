@@ -1,11 +1,11 @@
-
 const crypto = require("crypto");
+const { createClient } = require("@supabase/supabase-js");
 
 function verifyTelegram(initData) {
   const params = new URLSearchParams(initData || "");
   const hash = params.get("hash");
 
-  if (!hash) return null;
+  if (!hash || !process.env.TELEGRAM_BOT_TOKEN) return null;
 
   params.delete("hash");
 
@@ -81,6 +81,9 @@ module.exports = async (req, res) => {
     });
   }
 
+  let supabase;
+  let payload;
+
   try {
     const { initData, itemId } = req.body || {};
 
@@ -102,17 +105,54 @@ module.exports = async (req, res) => {
       });
     }
 
-    if (!process.env.TELEGRAM_BOT_TOKEN) {
-      throw new Error("Telegram bot token is missing");
+    const requiredEnv = [
+      "TELEGRAM_BOT_TOKEN",
+      "SUPABASE_URL",
+      "SUPABASE_SERVICE_ROLE_KEY"
+    ];
+
+    for (const key of requiredEnv) {
+      if (!process.env[key]) {
+        throw new Error(`Missing environment variable: ${key}`);
+      }
     }
 
-    const payload = [
+    supabase = createClient(
+      process.env.SUPABASE_URL,
+      process.env.SUPABASE_SERVICE_ROLE_KEY,
+      {
+        auth: {
+          persistSession: false,
+          autoRefreshToken: false
+        }
+      }
+    );
+
+    payload = [
       "xros",
       String(user.id),
       itemId,
       crypto.randomUUID()
     ].join(":");
 
+    // Спочатку створюємо pending-замовлення в Supabase.
+    const { error: insertError } = await supabase
+      .from("star_orders")
+      .insert({
+        payload,
+        telegram_id: String(user.id),
+        item_id: itemId,
+        amount: product.price,
+        currency: "XTR",
+        status: "pending"
+      });
+
+    if (insertError) {
+      console.error("Star order insert error:", insertError);
+      throw new Error("Не вдалося створити замовлення");
+    }
+
+    // Тільки після збереження замовлення створюємо рахунок Telegram.
     const telegramResponse = await fetch(
       `https://api.telegram.org/bot${process.env.TELEGRAM_BOT_TOKEN}/createInvoiceLink`,
       {
@@ -140,6 +180,12 @@ module.exports = async (req, res) => {
     if (!telegramResponse.ok || !result.ok || !result.result) {
       console.error("Telegram invoice error:", result);
 
+      await supabase
+        .from("star_orders")
+        .update({ status: "failed" })
+        .eq("payload", payload)
+        .eq("status", "pending");
+
       return res.status(502).json({
         success: false,
         error: "Не вдалося створити рахунок Telegram Stars"
@@ -155,6 +201,14 @@ module.exports = async (req, res) => {
 
   } catch (error) {
     console.error("Create Stars invoice error:", error);
+
+    if (supabase && payload) {
+      await supabase
+        .from("star_orders")
+        .update({ status: "failed" })
+        .eq("payload", payload)
+        .eq("status", "pending");
+    }
 
     return res.status(500).json({
       success: false,
