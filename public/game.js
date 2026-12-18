@@ -21,6 +21,7 @@ const joystickKnob = document.getElementById("joystickKnob");
 let running = false;
 let soundEnabled = true;
 let audio = null;
+let scoreSubmitted = false;
 
 let width = 0;
 let height = 0;
@@ -57,7 +58,9 @@ const joystickState = {
 
 let shooting = false;
 
+// =====================================
 // AUDIO
+// =====================================
 
 function playSound(frequency = 300, duration = 0.08, type = "square", volume = 0.04) {
   if (!soundEnabled) return;
@@ -85,12 +88,67 @@ function playSound(frequency = 300, duration = 0.08, type = "square", volume = 0
 
     oscillator.start();
     oscillator.stop(audio.currentTime + duration);
+  } catch (error) {}
+}
+
+// =====================================
+// SAVE SCORE TO ONLINE LEADERBOARD
+// =====================================
+
+async function saveScore() {
+  const status = document.getElementById("saveStatus");
+
+  if (scoreSubmitted) return;
+  scoreSubmitted = true;
+
+  const tg = window.Telegram && window.Telegram.WebApp;
+
+  if (!tg || !tg.initData) {
+    if (status) {
+      status.textContent = "Відкрий гру через Telegram, щоб зберегти рекорд.";
+    }
+    return;
+  }
+
+  if (status) {
+    status.textContent = "Збереження рекорду...";
+  }
+
+  try {
+    const response = await fetch("/api/submit-score", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        initData: tg.initData,
+        score: Math.min(1000000, Math.max(0, Math.floor(score)))
+      })
+    });
+
+    const result = await response.json();
+
+    if (!response.ok || !result.success) {
+      throw new Error(result.error || "Save failed");
+    }
+
+    if (status) {
+      status.textContent = "✅ Рекорд збережено!";
+    }
   } catch (error) {
-    // Sound is optional.
+    console.error("Score saving error:", error);
+
+    if (status) {
+      status.textContent = "❌ Не вдалося зберегти рекорд. Перевір інтернет.";
+    }
+
+    scoreSubmitted = false;
   }
 }
 
+// =====================================
 // RESIZE
+// =====================================
 
 function resizeCanvas() {
   const rect = canvas.getBoundingClientRect();
@@ -113,13 +171,16 @@ function resizeCanvas() {
 window.addEventListener("resize", resizeCanvas);
 resizeCanvas();
 
+// =====================================
 // GAME RESET
+// =====================================
 
 function resetGame() {
   kills = 0;
   coins = 0;
   wave = 1;
   score = 0;
+  scoreSubmitted = false;
 
   player.x = width / 2;
   player.y = height / 2;
@@ -134,10 +195,15 @@ function resetGame() {
   shootTimer = 0;
   damageSoundTimer = 0;
 
+  const status = document.getElementById("saveStatus");
+  if (status) status.textContent = "";
+
   updateHUD();
 }
 
+// =====================================
 // START
+// =====================================
 
 function startGame() {
   resetGame();
@@ -157,7 +223,9 @@ function startGame() {
 startButton.addEventListener("click", startGame);
 restartButton.addEventListener("click", startGame);
 
+// =====================================
 // SOUND TOGGLE
+// =====================================
 
 soundButton.addEventListener("click", () => {
   soundEnabled = !soundEnabled;
@@ -166,7 +234,9 @@ soundButton.addEventListener("click", () => {
   if (soundEnabled) playSound(550, 0.12, "sine");
 });
 
+// =====================================
 // ZOMBIE SPAWN
+// =====================================
 
 function spawnZombie() {
   const side = Math.floor(Math.random() * 4);
@@ -199,7 +269,9 @@ function spawnZombie() {
   playSound(120, 0.13, "sawtooth", 0.025);
 }
 
+// =====================================
 // SHOOTING
+// =====================================
 
 function shoot() {
   if (!zombies.length) return;
@@ -233,7 +305,9 @@ function shoot() {
   playSound(180, 0.07, "square", 0.025);
 }
 
+// =====================================
 // JOYSTICK
+// =====================================
 
 function moveJoystick(event) {
   if (!joystickState.active) return;
@@ -257,8 +331,7 @@ function moveJoystick(event) {
   joystickState.x = dx / maxDistance;
   joystickState.y = dy / maxDistance;
 
-  joystickKnob.style.transform =
-    `translate(${dx}px, ${dy}px)`;
+  joystickKnob.style.transform = `translate(${dx}px, ${dy}px)`;
 }
 
 function stopJoystick(event) {
@@ -297,7 +370,9 @@ joystick.addEventListener("pointerup", stopJoystick);
 joystick.addEventListener("pointercancel", stopJoystick);
 joystick.addEventListener("lostpointercapture", stopJoystick);
 
+// =====================================
 // SHOOT BUTTON
+// =====================================
 
 shootButton.addEventListener("pointerdown", event => {
   event.preventDefault();
@@ -317,7 +392,9 @@ shootButton.addEventListener("lostpointercapture", () => {
   shooting = false;
 });
 
+// =====================================
 // UPDATE
+// =====================================
 
 function update(dt) {
   if (!running) return;
@@ -452,7 +529,9 @@ function update(dt) {
   }
 }
 
+// =====================================
 // PARTICLES
+// =====================================
 
 function createParticles(x, y) {
   for (let i = 0; i < 7; i++) {
@@ -469,7 +548,9 @@ function createParticles(x, y) {
   }
 }
 
+// =====================================
 // DRAW BACKGROUND
+// =====================================
 
 function drawBackground() {
   ctx.fillStyle = "#18251d";
@@ -495,25 +576,24 @@ function drawBackground() {
   }
 }
 
+// =====================================
 // DRAW PLAYER
+// =====================================
 
 function drawPlayer() {
   ctx.save();
   ctx.translate(player.x, player.y);
   ctx.rotate(player.angle);
 
-  // Shadow
   ctx.fillStyle = "rgba(0,0,0,0.3)";
   ctx.beginPath();
   ctx.ellipse(2, 7, 17, 12, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  // Legs
   ctx.fillStyle = "#263b35";
   ctx.fillRect(-10, -5, 8, 17);
   ctx.fillRect(3, -5, 8, 17);
 
-  // Body
   const bodyGradient = ctx.createLinearGradient(-12, -12, 12, 12);
   bodyGradient.addColorStop(0, "#63b6a0");
   bodyGradient.addColorStop(1, "#24665b");
@@ -523,23 +603,19 @@ function drawPlayer() {
   ctx.roundRect(-12, -13, 24, 25, 7);
   ctx.fill();
 
-  // Backpack
   ctx.fillStyle = "#b17b3d";
   ctx.fillRect(-15, -8, 5, 15);
 
-  // Head
   ctx.fillStyle = "#e5b58b";
   ctx.beginPath();
   ctx.arc(0, -13, 8, 0, Math.PI * 2);
   ctx.fill();
 
-  // Hair
   ctx.fillStyle = "#302a24";
   ctx.beginPath();
   ctx.arc(-1, -16, 8, Math.PI, Math.PI * 2);
   ctx.fill();
 
-  // Weapon
   ctx.fillStyle = "#a9b5b0";
   ctx.fillRect(5, -4, 17, 5);
   ctx.fillStyle = "#26312e";
@@ -548,7 +624,9 @@ function drawPlayer() {
   ctx.restore();
 }
 
+// =====================================
 // DRAW ZOMBIE
+// =====================================
 
 function drawZombie(z) {
   ctx.save();
@@ -561,7 +639,6 @@ function drawZombie(z) {
   ctx.ellipse(2, 8, 17, 10, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  // Arms
   ctx.strokeStyle = "#63834d";
   ctx.lineWidth = 6;
   ctx.lineCap = "round";
@@ -573,7 +650,6 @@ function drawZombie(z) {
   ctx.lineTo(16, 5 - wobble);
   ctx.stroke();
 
-  // Body
   const gradient = ctx.createRadialGradient(-5, -7, 2, 0, 0, 18);
   gradient.addColorStop(0, "#a4c66d");
   gradient.addColorStop(1, "#486a3c");
@@ -583,13 +659,11 @@ function drawZombie(z) {
   ctx.ellipse(0, 0, 12, 16, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  // Head
   ctx.fillStyle = "#8baa59";
   ctx.beginPath();
   ctx.arc(0, -12, 10, 0, Math.PI * 2);
   ctx.fill();
 
-  // Eyes
   ctx.fillStyle = "#e9e7b5";
   ctx.beginPath();
   ctx.arc(-4, -13, 2, 0, Math.PI * 2);
@@ -602,7 +676,6 @@ function drawZombie(z) {
   ctx.arc(4, -13, 1, 0, Math.PI * 2);
   ctx.fill();
 
-  // Mouth
   ctx.strokeStyle = "#3e4c2b";
   ctx.lineWidth = 1.5;
   ctx.beginPath();
@@ -613,7 +686,9 @@ function drawZombie(z) {
   ctx.restore();
 }
 
+// =====================================
 // DRAW
+// =====================================
 
 function draw() {
   drawBackground();
@@ -642,7 +717,9 @@ function draw() {
   drawPlayer();
 }
 
+// =====================================
 // HUD
+// =====================================
 
 function updateHUD() {
   let hud = document.getElementById("hud");
@@ -676,9 +753,13 @@ function updateHUD() {
   `;
 }
 
+// =====================================
 // GAME OVER
+// =====================================
 
 function endGame() {
+  if (!running) return;
+
   running = false;
   shooting = false;
   stopJoystick();
@@ -687,12 +768,16 @@ function endGame() {
   gameOverScreen.style.display = "flex";
 
   document.getElementById("finalStats").textContent =
-    `Хвиля: ${wave} | Вбивства: ${kills} | Монети: ${coins}`;
+    `Хвиля: ${wave} | Вбивства: ${kills} | Монети: ${coins} | Рахунок: ${score}`;
 
   playSound(100, 0.4, "sawtooth", 0.05);
+
+  saveScore();
 }
 
+// =====================================
 // MAIN LOOP
+// =====================================
 
 function gameLoop(timestamp) {
   if (!running) return;
