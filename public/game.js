@@ -1,6 +1,7 @@
 
 // =====================================
 // XROS GAMES — ZOMBIE SURVIVAL
+// HARDER WAVES UPDATE
 // =====================================
 
 const canvas = document.getElementById("gameCanvas");
@@ -34,6 +35,10 @@ let kills = 0;
 let coins = 0;
 let wave = 1;
 let score = 0;
+
+let waveBannerTimer = 0;
+let waveBannerText = "";
+let bossSpawnedForWave = false;
 
 const player = {
   x: 0,
@@ -195,6 +200,10 @@ function resetGame() {
   shootTimer = 0;
   damageSoundTimer = 0;
 
+  waveBannerTimer = 2;
+  waveBannerText = "ХВИЛЯ 1";
+  bossSpawnedForWave = false;
+
   const status = document.getElementById("saveStatus");
   if (status) status.textContent = "";
 
@@ -235,38 +244,83 @@ soundButton.addEventListener("click", () => {
 });
 
 // =====================================
-// ZOMBIE SPAWN
+// SPAWN POSITION
 // =====================================
 
-function spawnZombie() {
+function getSpawnPosition() {
   const side = Math.floor(Math.random() * 4);
   let x, y;
 
   if (side === 0) {
     x = Math.random() * width;
-    y = -25;
+    y = -35;
   } else if (side === 1) {
-    x = width + 25;
+    x = width + 35;
     y = Math.random() * height;
   } else if (side === 2) {
     x = Math.random() * width;
-    y = height + 25;
+    y = height + 35;
   } else {
-    x = -25;
+    x = -35;
     y = Math.random() * height;
   }
 
+  return { x, y };
+}
+
+// =====================================
+// NORMAL ZOMBIE SPAWN
+// =====================================
+
+function spawnZombie() {
+  const position = getSpawnPosition();
+
+  const hp = 2 + Math.floor((wave - 1) / 3);
+  const speed = 32 + Math.random() * 20 + wave * 2.5;
+
   zombies.push({
-    x,
-    y,
+    x: position.x,
+    y: position.y,
     radius: 14 + Math.random() * 4,
-    speed: 32 + Math.random() * 20 + wave * 2,
-    hp: 2,
+    speed,
+    hp,
+    maxHp: hp,
     attackTimer: 0,
-    phase: Math.random() * Math.PI * 2
+    phase: Math.random() * Math.PI * 2,
+    isBoss: false
   });
 
   playSound(120, 0.13, "sawtooth", 0.025);
+}
+
+// =====================================
+// BOSS SPAWN — EVERY 5 WAVES
+// =====================================
+
+function spawnBoss() {
+  if (bossSpawnedForWave) return;
+
+  bossSpawnedForWave = true;
+
+  const position = getSpawnPosition();
+  const bossHp = 18 + wave * 3;
+
+  zombies.push({
+    x: position.x,
+    y: position.y,
+    radius: 29,
+    speed: 42 + wave * 1.5,
+    hp: bossHp,
+    maxHp: bossHp,
+    attackTimer: 0,
+    phase: 0,
+    isBoss: true
+  });
+
+  waveBannerText = "⚠ БОС НАБЛИЖАЄТЬСЯ!";
+  waveBannerTimer = 3.5;
+
+  playSound(90, 0.7, "sawtooth", 0.07);
 }
 
 // =====================================
@@ -393,11 +447,34 @@ shootButton.addEventListener("lostpointercapture", () => {
 });
 
 // =====================================
+// NEW WAVE
+// =====================================
+
+function startNewWave(newWave) {
+  wave = newWave;
+
+  waveBannerText = `ХВИЛЯ ${wave}`;
+  waveBannerTimer = 2.5;
+
+  playSound(650, 0.25, "sine", 0.05);
+
+  if (wave % 5 === 0) {
+    spawnBoss();
+  }
+
+  updateHUD();
+}
+
+// =====================================
 // UPDATE
 // =====================================
 
 function update(dt) {
   if (!running) return;
+
+  waveBannerTimer = Math.max(0, waveBannerTimer - dt);
+
+  // PLAYER MOVEMENT
 
   const moveX = joystickState.x;
   const moveY = joystickState.y;
@@ -412,6 +489,8 @@ function update(dt) {
   player.x = Math.max(player.radius, Math.min(width - player.radius, player.x));
   player.y = Math.max(player.radius, Math.min(height - player.radius, player.y));
 
+  // SHOOTING
+
   if (shooting) {
     shootTimer -= dt;
 
@@ -421,12 +500,14 @@ function update(dt) {
     }
   }
 
+  // MORE ZOMBIES WITH EACH WAVE
+
   spawnTimer -= dt;
 
   if (spawnTimer <= 0) {
     spawnZombie();
 
-    const spawnDelay = Math.max(0.45, 1.7 - wave * 0.08);
+    const spawnDelay = Math.max(0.38, 1.7 - wave * 0.09);
     spawnTimer = spawnDelay;
   }
 
@@ -437,7 +518,7 @@ function update(dt) {
     const dy = player.y - z.y;
     const distance = Math.hypot(dx, dy) || 1;
 
-    z.phase += dt * 5;
+    z.phase += dt * (z.isBoss ? 2.5 : 5);
 
     if (distance > player.radius + z.radius - 3) {
       z.x += (dx / distance) * z.speed * dt;
@@ -446,8 +527,10 @@ function update(dt) {
       z.attackTimer -= dt;
 
       if (z.attackTimer <= 0) {
-        player.hp -= 8;
-        z.attackTimer = 0.7;
+        const damage = z.isBoss ? 18 : 8;
+
+        player.hp -= damage;
+        z.attackTimer = z.isBoss ? 0.9 : 0.7;
 
         if (damageSoundTimer <= 0) {
           playSound(85, 0.2, "sawtooth", 0.05);
@@ -457,6 +540,7 @@ function update(dt) {
         updateHUD();
 
         if (player.hp <= 0) {
+          player.hp = 0;
           endGame();
           return;
         }
@@ -486,8 +570,19 @@ function update(dt) {
 
         if (z.hp <= 0) {
           kills++;
-          coins += 5;
-          score += 10;
+
+          if (z.isBoss) {
+            coins += 50;
+            score += 100;
+
+            waveBannerText = "БОС ПЕРЕМОЖЕНИЙ!";
+            waveBannerTimer = 2.5;
+
+            playSound(750, 0.5, "sine", 0.07);
+          } else {
+            coins += 5;
+            score += 10;
+          }
 
           createParticles(z.x, z.y);
           updateHUD();
@@ -523,9 +618,7 @@ function update(dt) {
   const newWave = 1 + Math.floor(kills / 10);
 
   if (newWave > wave) {
-    wave = newWave;
-    playSound(650, 0.25, "sine", 0.05);
-    updateHUD();
+    startNewWave(newWave);
   }
 }
 
@@ -625,7 +718,7 @@ function drawPlayer() {
 }
 
 // =====================================
-// DRAW ZOMBIE
+// DRAW NORMAL ZOMBIE
 // =====================================
 
 function drawZombie(z) {
@@ -687,6 +780,110 @@ function drawZombie(z) {
 }
 
 // =====================================
+// DRAW BOSS
+// =====================================
+
+function drawBoss(z) {
+  ctx.save();
+  ctx.translate(z.x, z.y);
+
+  const wobble = Math.sin(z.phase) * 3;
+
+  // Shadow
+  ctx.fillStyle = "rgba(0,0,0,0.45)";
+  ctx.beginPath();
+  ctx.ellipse(3, 12, 34, 17, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Arms
+  ctx.strokeStyle = "#713b35";
+  ctx.lineWidth = 12;
+  ctx.lineCap = "round";
+
+  ctx.beginPath();
+  ctx.moveTo(-15, -5);
+  ctx.lineTo(-32, 12 + wobble);
+  ctx.moveTo(15, -5);
+  ctx.lineTo(32, 12 - wobble);
+  ctx.stroke();
+
+  // Body
+  const gradient = ctx.createRadialGradient(-10, -10, 3, 0, 0, 35);
+  gradient.addColorStop(0, "#d46a4c");
+  gradient.addColorStop(1, "#702b2b");
+
+  ctx.fillStyle = gradient;
+  ctx.beginPath();
+  ctx.ellipse(0, 3, 25, 30, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Head
+  ctx.fillStyle = "#a94c3e";
+  ctx.beginPath();
+  ctx.arc(0, -22, 20, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Eyes
+  ctx.fillStyle = "#fff1a1";
+  ctx.beginPath();
+  ctx.arc(-8, -24, 4, 0, Math.PI * 2);
+  ctx.arc(8, -24, 4, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = "#ff2b19";
+  ctx.beginPath();
+  ctx.arc(-8, -24, 2, 0, Math.PI * 2);
+  ctx.arc(8, -24, 2, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Mouth
+  ctx.fillStyle = "#351b1b";
+  ctx.fillRect(-8, -12, 16, 5);
+
+  // Boss health bar
+  const barWidth = 58;
+  const healthPercent = Math.max(0, z.hp / z.maxHp);
+
+  ctx.fillStyle = "#260e0e";
+  ctx.fillRect(-barWidth / 2, -48, barWidth, 6);
+
+  ctx.fillStyle = "#ff3939";
+  ctx.fillRect(-barWidth / 2, -48, barWidth * healthPercent, 6);
+
+  ctx.strokeStyle = "#ffffff";
+  ctx.lineWidth = 1;
+  ctx.strokeRect(-barWidth / 2, -48, barWidth, 6);
+
+  ctx.restore();
+}
+
+// =====================================
+// DRAW WAVE ANNOUNCEMENT
+// =====================================
+
+function drawWaveAnnouncement() {
+  if (waveBannerTimer <= 0) return;
+
+  const alpha = Math.min(1, waveBannerTimer);
+
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+
+  const isBossWarning = waveBannerText.includes("БОС");
+
+  ctx.font = "bold 25px Arial";
+  ctx.fillStyle = isBossWarning ? "#ff5555" : "#ffca45";
+  ctx.shadowColor = isBossWarning ? "#ff0000" : "#000000";
+  ctx.shadowBlur = 15;
+
+  ctx.fillText(waveBannerText, width / 2, height * 0.28);
+
+  ctx.restore();
+}
+
+// =====================================
 // DRAW
 // =====================================
 
@@ -701,7 +898,11 @@ function draw() {
   }
 
   for (const z of zombies) {
-    drawZombie(z);
+    if (z.isBoss) {
+      drawBoss(z);
+    } else {
+      drawZombie(z);
+    }
   }
 
   for (const p of particles) {
@@ -715,6 +916,7 @@ function draw() {
   ctx.globalAlpha = 1;
 
   drawPlayer();
+  drawWaveAnnouncement();
 }
 
 // =====================================
