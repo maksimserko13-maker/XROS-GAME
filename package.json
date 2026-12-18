@@ -1,1 +1,15 @@
-{"name":"xros-games","version":"1.0.0","main":"bot.js","scripts":{"start":"node bot.js"},"dependencies":{"dotenv":"^16.4.5","express":"^4.21.2","telegraf":"^4.16.3"}}
+
+{
+  "name": "xros-games",
+  "version": "1.0.0",
+  "main": "bot.js",
+  "scripts": {
+    "start": "node bot.js"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.57.0",
+    "dotenv": "^16.4.5",
+    "express": "^4.21.2",
+    "telegraf": "^4.16.3"
+  }
+}
