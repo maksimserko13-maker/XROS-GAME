@@ -46,23 +46,17 @@ function verifyTelegramData(initData) {
 }
 
 module.exports = async (req, res) => {
-  if (req.method !== "POST") {
-    return res.status(405).json({ error: "Method not allowed" });
-  }
-
   try {
-    const { initData, runId, score } = req.body || {};
+    const isGet = req.method === "GET";
+    const isPost = req.method === "POST";
 
-    if (
-      typeof initData !== "string" ||
-      typeof runId !== "string" ||
-      !/^[a-f0-9-]{36}$/i.test(runId) ||
-      !Number.isSafeInteger(score) ||
-      score < 0 ||
-      score > 1000000
-    ) {
-      return res.status(400).json({ error: "Invalid data" });
+    if (!isGet && !isPost) {
+      return res.status(405).json({ error: "Method not allowed" });
     }
+
+    const initData = isGet
+      ? req.query.initData
+      : req.body?.initData;
 
     const user = verifyTelegramData(initData);
 
@@ -76,6 +70,36 @@ module.exports = async (req, res) => {
     );
 
     const telegramId = String(user.id);
+
+    // ЗАВАНТАЖЕННЯ БАЛАНСУ
+    if (isGet) {
+      const { data, error } = await supabase
+        .from("leaderboard")
+        .select("coins")
+        .eq("telegram_id", telegramId)
+        .maybeSingle();
+
+      if (error) throw error;
+
+      return res.status(200).json({
+        success: true,
+        coins: Number(data?.coins || 0)
+      });
+    }
+
+    // НАРАХУВАННЯ МОНЕТ
+    const { runId, score } = req.body || {};
+
+    if (
+      typeof runId !== "string" ||
+      !/^[a-f0-9-]{36}$/i.test(runId) ||
+      !Number.isSafeInteger(score) ||
+      score < 0 ||
+      score > 1000000
+    ) {
+      return res.status(400).json({ error: "Invalid data" });
+    }
+
     const username = user.username
       ? `@${user.username}`
       : user.first_name || "Гравець";
@@ -96,7 +120,6 @@ module.exports = async (req, res) => {
           error: "Ця гра вже була зарахована"
         });
       }
-
       throw runError;
     }
 
