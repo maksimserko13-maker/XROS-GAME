@@ -9,6 +9,8 @@
   <link rel="stylesheet" href="style.css">
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
+<body>
+
 <script>
   document.addEventListener("touchmove", function(event) {
     if (!event.target.closest("#leaderboardList")) {
@@ -16,155 +18,145 @@
     }
   }, { passive: false });
 
-  document.addEventListener("gesturestart", function(event) {
-    event.preventDefault();
-  }, { passive: false });
-
-  document.addEventListener("gesturechange", function(event) {
-    event.preventDefault();
-  }, { passive: false });
-
-  document.addEventListener("gestureend", function(event) {
-    event.preventDefault();
-  }, { passive: false });
+  document.addEventListener("gesturestart", event => event.preventDefault(), { passive: false });
+  document.addEventListener("gesturechange", event => event.preventDefault(), { passive: false });
+  document.addEventListener("gestureend", event => event.preventDefault(), { passive: false });
 </script>
-  <body>
 
-  <div id="game">
-    <div id="menu">
-      <h2>XROS GAMES</h2>
-      <h3>ZOMBIE SURVIVAL</h3>
+<div id="game">
 
-      <button id="start">ГРАТИ</button>
+  <div id="menu">
+    <h2>XROS GAMES</h2>
+    <h3>ZOMBIE SURVIVAL</h3>
 
-      <div id="bottomMenu" style="position:absolute;bottom:25px;left:0;width:100%;display:flex;justify-content:space-evenly;align-items:center;">
-        <button id="settingsButton" style="width:76px;height:76px;border-radius:50%;padding:0;font-size:30px;">⚙️</button>
-        <button id="recordsButton" style="width:76px;height:76px;border-radius:50%;padding:0;font-size:30px;">🏆</button>
-        <button id="aboutButton" style="width:76px;height:76px;border-radius:50%;padding:0;font-size:30px;">ℹ️</button>
-      </div>
+    <button id="start">ГРАТИ</button>
 
-      <div id="settingsPanel" class="popup-panel" style="display:none;position:absolute;inset:0;z-index:30;background:#101820;flex-direction:column;align-items:center;justify-content:center;gap:22px;">
-        <h2>⚙️ НАЛАШТУВАННЯ</h2>
-        <p>ЗВУКОВІ ЕФЕКТИ</p>
-        <button id="soundToggle">ЗВУК: УВІМКНЕНО</button>
-        <button class="closePanel">НАЗАД</button>
-      </div>
-
-      <div id="recordsPanel" class="popup-panel" style="display:none;position:absolute;inset:0;z-index:30;background:#101820;flex-direction:column;align-items:center;justify-content:center;gap:15px;padding:20px;">
-        <h2>🏆 РЕКОРДИ</h2>
-        <p>ТОП ГРАВЦІВ XROS GAMES</p>
-        <p id="bestScore">Завантаження...</p>
-        <div id="leaderboardList" style="width:100%;max-width:340px;max-height:45%;overflow-y:auto;text-align:left;background:#18251d;border:1px solid #ffb52e;border-radius:12px;padding:12px;line-height:2;"></div>
-        <button id="refreshRecords">ОНОВИТИ</button>
-        <button class="closePanel">НАЗАД</button>
-      </div>
-
-      <div id="aboutPanel" class="popup-panel" style="display:none;position:absolute;inset:0;z-index:30;background:#101820;flex-direction:column;align-items:center;justify-content:center;gap:22px;">
-        <h2>ℹ️ ПРО ГРУ</h2>
-        <p>XROS GAMES</p>
-        <p>ZOMBIE SURVIVAL</p>
-        <p>Виживи якомога довше!</p>
-        <button class="closePanel">НАЗАД</button>
-      </div>
+    <div id="bottomMenu" style="position:absolute;bottom:25px;left:0;width:100%;display:flex;justify-content:space-evenly;align-items:center;">
+      <button id="settingsButton" style="width:76px;height:76px;border-radius:50%;padding:0;font-size:30px;">⚙️</button>
+      <button id="recordsButton" style="width:76px;height:76px;border-radius:50%;padding:0;font-size:30px;">🏆</button>
+      <button id="aboutButton" style="width:76px;height:76px;border-radius:50%;padding:0;font-size:30px;">ℹ️</button>
     </div>
 
-    <canvas id="gameCanvas"></canvas>
-
-    <div id="controls">
-      <div id="joystick">
-        <div id="joystickKnob"></div>
-      </div>
-      <button id="shoot">СТРІЛЯТИ</button>
+    <div id="settingsPanel" class="popup-panel" style="display:none;position:absolute;inset:0;z-index:30;background:#101820;flex-direction:column;align-items:center;justify-content:center;gap:22px;">
+      <h2>⚙️ НАЛАШТУВАННЯ</h2>
+      <p>ЗВУКОВІ ЕФЕКТИ</p>
+      <button id="soundToggle">ЗВУК: УВІМКНЕНО</button>
+      <button class="closePanel">НАЗАД</button>
     </div>
 
-    <div id="gameOver" style="display:none">
-      <h2>ГРУ ЗАВЕРШЕНО</h2>
-      <p id="finalStats"></p>
-      <p id="saveStatus"></p>
-      <button id="restart">ЩЕ РАЗ</button>
+    <div id="recordsPanel" class="popup-panel" style="display:none;position:absolute;inset:0;z-index:30;background:#101820;flex-direction:column;align-items:center;justify-content:center;gap:15px;padding:20px;">
+      <h2>🏆 РЕКОРДИ</h2>
+      <p>ТОП ГРАВЦІВ XROS GAMES</p>
+      <p id="bestScore">Завантаження...</p>
+      <div id="leaderboardList" style="width:100%;max-width:340px;max-height:45%;overflow-y:auto;text-align:left;background:#18251d;border:1px solid #ffb52e;border-radius:12px;padding:12px;line-height:2;"></div>
+      <button id="refreshRecords">ОНОВИТИ</button>
+      <button class="closePanel">НАЗАД</button>
+    </div>
+
+    <div id="aboutPanel" class="popup-panel" style="display:none;position:absolute;inset:0;z-index:30;background:#101820;flex-direction:column;align-items:center;justify-content:center;gap:22px;">
+      <h2>ℹ️ ПРО ГРУ</h2>
+      <p>XROS GAMES</p>
+      <p>ZOMBIE SURVIVAL</p>
+      <p>Виживи якомога довше!</p>
+      <button class="closePanel">НАЗАД</button>
     </div>
   </div>
 
-  <script>
-    if (window.Telegram && window.Telegram.WebApp) {
-      const tg = window.Telegram.WebApp;
-      tg.ready();
-      tg.expand();
-    }
+  <canvas id="gameCanvas"></canvas>
 
-    const panels = [
-      "settingsPanel",
-      "recordsPanel",
-      "aboutPanel"
-    ];
+  <div id="controls">
+    <div id="joystick">
+      <div id="joystickKnob"></div>
+    </div>
+    <button id="shoot">СТРІЛЯТИ</button>
+  </div>
 
-    function closePanels() {
-      panels.forEach(id => {
-        document.getElementById(id).style.display = "none";
-      });
-    }
+  <div id="gameOver" style="display:none">
+    <h2>ГРУ ЗАВЕРШЕНО</h2>
+    <p id="finalStats"></p>
+    <p id="saveStatus"></p>
+    <button id="restart">ЩЕ РАЗ</button>
+  </div>
 
-    function openPanel(id) {
-      closePanels();
-      document.getElementById(id).style.display = "flex";
-    }
+</div>
 
-    async function loadLeaderboard() {
-      const list = document.getElementById("leaderboardList");
-      const best = document.getElementById("bestScore");
+<script>
+  if (window.Telegram && window.Telegram.WebApp) {
+    const tg = window.Telegram.WebApp;
+    tg.ready();
+    tg.expand();
+  }
 
-      list.textContent = "Завантаження...";
-      best.textContent = "ТОП-50 ГРАВЦІВ";
+  const panels = ["settingsPanel", "recordsPanel", "aboutPanel"];
 
-      try {
-        const response = await fetch("/api/leaderboard");
-        if (!response.ok) throw new Error("Помилка сервера");
-
-        const players = await response.json();
-
-        list.textContent = "";
-
-        if (!Array.isArray(players) || players.length === 0) {
-          list.textContent = "Поки що рекордів немає. Будь першим!";
-          return;
-        }
-
-        players.forEach((player, index) => {
-          const row = document.createElement("div");
-          row.style.cssText = "display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid #ffffff22;padding:4px 0;";
-
-          const name = document.createElement("span");
-          name.textContent = `${index + 1}. ${player.username || "Гравець"}`;
-
-          const score = document.createElement("strong");
-          score.textContent = `${player.score} 🏆`;
-
-          row.append(name, score);
-          list.appendChild(row);
-        });
-      } catch (error) {
-        list.textContent = "Не вдалося завантажити рекорди. Спробуй ще раз.";
-      }
-    }
-
-    document.getElementById("settingsButton").onclick =
-      () => openPanel("settingsPanel");
-
-    document.getElementById("recordsButton").onclick = () => {
-      openPanel("recordsPanel");
-      loadLeaderboard();
-    };
-
-    document.getElementById("refreshRecords").onclick = loadLeaderboard;
-
-    document.getElementById("aboutButton").onclick =
-      () => openPanel("aboutPanel");
-
-    document.querySelectorAll(".closePanel").forEach(button => {
-      button.onclick = closePanels;
+  function closePanels() {
+    panels.forEach(id => {
+      document.getElementById(id).style.display = "none";
     });
-  </script>
+  }
 
-  <script src="game.js"></script>
+  function openPanel(id) {
+    closePanels();
+    document.getElementById(id).style.display = "flex";
+  }
+
+  async function loadLeaderboard() {
+    const list = document.getElementById("leaderboardList");
+    const best = document.getElementById("bestScore");
+
+    list.textContent = "Завантаження...";
+    best.textContent = "ТОП-50 ГРАВЦІВ";
+
+    try {
+      const response = await fetch("/api/leaderboard");
+      if (!response.ok) throw new Error("Помилка сервера");
+
+      const players = await response.json();
+      list.textContent = "";
+
+      if (!Array.isArray(players) || players.length === 0) {
+        list.textContent = "Поки що рекордів немає. Будь першим!";
+        return;
+      }
+
+      players.forEach((player, index) => {
+        const row = document.createElement("div");
+        row.style.cssText = "display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid #ffffff22;padding:4px 0;";
+
+        const name = document.createElement("span");
+        name.textContent = `${index + 1}. ${player.username || "Гравець"}`;
+
+        const score = document.createElement("strong");
+        score.textContent = `${player.score} 🏆`;
+
+        row.append(name, score);
+        list.appendChild(row);
+      });
+    } catch (error) {
+      list.textContent = "Не вдалося завантажити рекорди. Спробуй ще раз.";
+    }
+  }
+
+  document.getElementById("settingsButton").onclick =
+    () => openPanel("settingsPanel");
+
+  document.getElementById("recordsButton").onclick = () => {
+    openPanel("recordsPanel");
+    loadLeaderboard();
+  };
+
+  document.getElementById("refreshRecords").onclick = loadLeaderboard;
+
+  document.getElementById("aboutButton").onclick =
+    () => openPanel("aboutPanel");
+
+  document.querySelectorAll(".closePanel").forEach(button => {
+    button.onclick = closePanels;
+  });
+</script>
+
+<script src="game.js"></script>
+<script src="shop.js"></script>
+
 </body>
 </html>
