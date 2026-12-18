@@ -155,9 +155,78 @@
       font-weight: bold;
       margin-top: 5px;
     }
+
+    #pauseButton {
+      display: none;
+      position: fixed;
+      top: 54px;
+      right: 14px;
+      z-index: 30;
+      width: 45px;
+      height: 45px;
+      border: 1px solid #ffffff66;
+      border-radius: 12px;
+      background: #17252ddd;
+      color: white;
+      font-size: 23px;
+      font-weight: bold;
+    }
+
+    #pauseOverlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 2000;
+      background: rgba(0,0,0,.88);
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      font-family: Arial,sans-serif;
+    }
+
+    #pausePanel {
+      width: 100%;
+      max-width: 330px;
+      padding: 25px 20px;
+      text-align: center;
+      background: linear-gradient(160deg,#263943,#10171d);
+      border: 2px solid #d59b37;
+      border-radius: 18px;
+      box-shadow: 0 0 30px #000;
+      color: white;
+    }
+
+    #pausePanel h2 {
+      color: #ffca55;
+      font-size: 27px;
+      margin: 5px 0 25px;
+    }
+
+    .pauseAction {
+      width: 100%;
+      padding: 14px;
+      margin: 8px 0;
+      border: 0;
+      border-radius: 10px;
+      font-weight: bold;
+      font-size: 15px;
+      color: white;
+    }
+
+    #resumeButton {
+      background: linear-gradient(135deg,#247a45,#36b866);
+    }
+
+    #homeButton {
+      background: linear-gradient(135deg,#8b2929,#d64b3e);
+    }
   `;
 
   document.head.appendChild(style);
+
+  // =========================
+  // SHOP
+  // =========================
 
   const button = document.createElement("button");
   button.id = "shopButton";
@@ -183,7 +252,6 @@
   const balance = document.getElementById("shopBalance");
   const message = document.getElementById("shopMessage");
 
-  // Дозволяємо прокручувати магазин, не прокручуючи всю гру.
   panel.addEventListener("touchmove", event => {
     event.stopPropagation();
   }, { passive: true });
@@ -338,4 +406,119 @@
   });
 
   updateShop();
+
+  // =========================
+  // PAUSE MENU
+  // =========================
+
+  const pauseButton = document.createElement("button");
+  pauseButton.id = "pauseButton";
+  pauseButton.textContent = "Ⅱ";
+
+  const pauseOverlay = document.createElement("div");
+  pauseOverlay.id = "pauseOverlay";
+
+  pauseOverlay.innerHTML = `
+    <div id="pausePanel">
+      <h2>⏸ ПАУЗА</h2>
+      <button class="pauseAction" id="resumeButton">
+        ▶️ ПРОДОВЖИТИ
+      </button>
+      <button class="pauseAction" id="homeButton">
+        🏠 ГОЛОВНЕ МЕНЮ
+      </button>
+    </div>
+  `;
+
+  document.body.appendChild(pauseButton);
+  document.body.appendChild(pauseOverlay);
+
+  const resumeButton = document.getElementById("resumeButton");
+  const homeButton = document.getElementById("homeButton");
+
+  function pauseGame() {
+    if (!running) return;
+
+    running = false;
+    shooting = false;
+
+    if (typeof stopJoystick === "function") {
+      stopJoystick();
+    }
+
+    pauseButton.style.display = "none";
+    pauseOverlay.style.display = "flex";
+  }
+
+  function resumeGame() {
+    if (pauseOverlay.style.display !== "flex") return;
+
+    pauseOverlay.style.display = "none";
+    pauseButton.style.display = "block";
+
+    running = true;
+    lastTime = performance.now();
+
+    requestAnimationFrame(gameLoop);
+  }
+
+  function returnToMenu() {
+    // Не викликаємо saveScore() або claimCoins().
+    // Поточний раунд залишиться незбереженим.
+
+    running = false;
+    shooting = false;
+
+    if (typeof stopJoystick === "function") {
+      stopJoystick();
+    }
+
+    pauseOverlay.style.display = "none";
+    pauseButton.style.display = "none";
+
+    controls.style.display = "none";
+    gameOverScreen.style.display = "none";
+    menu.style.display = "flex";
+
+    const hud = document.getElementById("hud");
+    if (hud) hud.style.display = "none";
+
+    // Закриваємо магазин, якщо він був відкритий.
+    overlay.style.display = "none";
+  }
+
+  pauseButton.addEventListener("click", pauseGame);
+  resumeButton.addEventListener("click", resumeGame);
+  homeButton.addEventListener("click", returnToMenu);
+
+  // Показуємо кнопку після початку нової гри або рестарту.
+  startButton.addEventListener("click", () => {
+    pauseButton.style.display = "block";
+    pauseOverlay.style.display = "none";
+
+    const hud = document.getElementById("hud");
+    if (hud) hud.style.display = "flex";
+  });
+
+  restartButton.addEventListener("click", () => {
+    pauseButton.style.display = "block";
+    pauseOverlay.style.display = "none";
+
+    const hud = document.getElementById("hud");
+    if (hud) hud.style.display = "flex";
+  });
+
+  // Ховаємо паузу після завершення гри.
+  const gameOverObserver = new MutationObserver(() => {
+    if (gameOverScreen.style.display === "flex") {
+      pauseButton.style.display = "none";
+      pauseOverlay.style.display = "none";
+    }
+  });
+
+  gameOverObserver.observe(gameOverScreen, {
+    attributes: true,
+    attributeFilter: ["style"]
+  });
+
 })();
