@@ -56,7 +56,7 @@ html, body {
   gap: 25px;
   background:
     linear-gradient(rgba(5, 10, 18, 0.35), rgba(5, 10, 18, 0.55)),
-    url("menu-bg.jpeg") center center / cover no-repeat;
+    url("./menu-bg.jpeg.JPEG") center center / cover no-repeat;
 }
 
 /* ЛОГОТИП */
