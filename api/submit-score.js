@@ -6,7 +6,7 @@ function verifyTelegramData(initData) {
   const params = new URLSearchParams(initData);
   const hash = params.get("hash");
 
-  if (!hash) return null;
+  if (!hash || !process.env.TELEGRAM_BOT_TOKEN) return null;
 
   params.delete("hash");
 
@@ -51,13 +51,16 @@ module.exports = async (req, res) => {
   }
 
   try {
-    const { initData, score } = req.body || {};
+    const { initData, score, coinsEarned } = req.body || {};
 
     if (
       typeof initData !== "string" ||
       !Number.isSafeInteger(score) ||
       score < 0 ||
-      score > 1000000
+      score > 1000000 ||
+      !Number.isSafeInteger(coinsEarned) ||
+      coinsEarned < 0 ||
+      coinsEarned > 100000
     ) {
       return res.status(400).json({ error: "Invalid data" });
     }
@@ -80,39 +83,51 @@ module.exports = async (req, res) => {
 
     const { data: existing, error: findError } = await supabase
       .from("leaderboard")
-      .select("id, score")
+      .select("id, score, coins")
       .eq("telegram_id", telegramId)
       .maybeSingle();
 
     if (findError) throw findError;
 
+    let newBalance;
+
     if (existing) {
-      const updateData = {
-        username,
-        score: Math.max(existing.score, score)
-      };
+      newBalance = Number(existing.coins || 0) + coinsEarned;
 
       const { error } = await supabase
         .from("leaderboard")
-        .update(updateData)
+        .update({
+          username,
+          score: Math.max(Number(existing.score || 0), score),
+          coins: newBalance
+        })
         .eq("id", existing.id);
 
       if (error) throw error;
     } else {
+      newBalance = coinsEarned;
+
       const { error } = await supabase
         .from("leaderboard")
         .insert({
           telegram_id: telegramId,
           username,
-          score
+          score,
+          coins: newBalance
         });
 
       if (error) throw error;
     }
 
-    return res.status(200).json({ success: true });
+    return res.status(200).json({
+      success: true,
+      coins: newBalance
+    });
+
   } catch (error) {
     console.error("Submit score error:", error);
-    return res.status(500).json({ error: "Could not save score" });
+    return res.status(500).json({
+      error: "Could not save score"
+    });
   }
 };
