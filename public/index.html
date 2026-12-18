@@ -7,6 +7,8 @@
   <meta name="theme-color" content="#080b12">
   <title>XROS GAMES — Zombie Survival</title>
   <link rel="stylesheet" href="style.css">
+
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 <body>
 
@@ -27,20 +29,9 @@
         justify-content:space-evenly;
         align-items:center;
       ">
-        <button id="settingsButton" style="
-          width:76px;height:76px;border-radius:50%;
-          padding:0;font-size:30px;
-        ">⚙️</button>
-
-        <button id="recordsButton" style="
-          width:76px;height:76px;border-radius:50%;
-          padding:0;font-size:30px;
-        ">🏆</button>
-
-        <button id="aboutButton" style="
-          width:76px;height:76px;border-radius:50%;
-          padding:0;font-size:30px;
-        ">ℹ️</button>
+        <button id="settingsButton" style="width:76px;height:76px;border-radius:50%;padding:0;font-size:30px;">⚙️</button>
+        <button id="recordsButton" style="width:76px;height:76px;border-radius:50%;padding:0;font-size:30px;">🏆</button>
+        <button id="aboutButton" style="width:76px;height:76px;border-radius:50%;padding:0;font-size:30px;">ℹ️</button>
       </div>
 
       <div id="settingsPanel" class="popup-panel" style="
@@ -62,7 +53,7 @@
         justify-content:center;gap:22px;
       ">
         <h2>🏆 РЕКОРДИ</h2>
-        <p>ТВОЇ НАЙКРАЩІ РЕЗУЛЬТАТИ</p>
+        <p>РЕКОРДИ ГРАВЦІВ</p>
         <p id="bestScore">Рекорд: 0</p>
         <button class="closePanel">НАЗАД</button>
       </div>
@@ -98,9 +89,15 @@
 
   </div>
 
-  <script src="game.js"></script>
-
   <script>
+    // Telegram Mini App
+    if (window.Telegram && window.Telegram.WebApp) {
+      const tg = window.Telegram.WebApp;
+      tg.ready();
+      tg.expand();
+    }
+
+    // Menu panels
     const panels = [
       "settingsPanel",
       "recordsPanel",
@@ -131,6 +128,8 @@
       button.onclick = closePanels;
     });
   </script>
+
+  <script src="game.js"></script>
 
 </body>
 </html>
