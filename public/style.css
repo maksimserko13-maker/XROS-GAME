@@ -37,6 +37,7 @@ html, body {
   touch-action: none;
 }
 
+/* ЗАГОЛОВОК */
 #game h1 {
   position: absolute;
   top: 12px;
@@ -61,9 +62,16 @@ html, body {
     linear-gradient(rgba(5, 10, 18, 0.10), rgba(5, 10, 18, 0.25)),
     url("./menu-bg.jpeg.JPEG") center center / cover no-repeat;
   isolation: isolate;
+  animation: menuRedPulse 5s ease-in-out infinite;
 }
 
-/* РУХОМИЙ ГУСТИЙ ДИМ */
+/* ЧЕРВОНЕ СВІТЛО ПО КРАЯХ */
+#menu {
+  box-shadow:
+    inset 0 0 70px #ff160022,
+    inset 0 0 140px #00000066;
+}
+
 #menu::before {
   content: "";
   position: absolute;
@@ -121,7 +129,7 @@ html, body {
   z-index: 3;
 }
 
-/* ЄДИНИЙ СТИЛЬ ЛОГОТИПА XROS GAMES */
+/* ЛОГОТИП XROS GAMES */
 #menu h2 {
   position: absolute;
   top: calc(env(safe-area-inset-top, 0px) + 10px);
@@ -138,7 +146,7 @@ html, body {
   text-shadow:
     0 0 8px #dce5ee88,
     0 0 18px #aab9c866 !important;
-  animation: none !important;
+  animation: logoReveal 1.5s ease-out both !important;
 }
 
 #menu h2 .logo-xros,
@@ -155,7 +163,7 @@ html, body {
   content: none !important;
 }
 
-/* ЗАГОЛОВОК ГРИ */
+/* НАЗВА ГРИ */
 #menu h3 {
   font-family: 'Black Ops One', Impact, sans-serif;
   color: #ffd7a0;
@@ -178,6 +186,8 @@ html, body {
   filter: drop-shadow(0 2px 1px #170b08)
           drop-shadow(0 0 5px #ff6a1a)
           drop-shadow(0 0 13px #d52b16);
+  animation: titleReveal 1.4s ease-out both;
+  animation-delay: 0.25s;
 }
 
 /* УСІ КНОПКИ */
@@ -204,6 +214,17 @@ button:active {
   box-shadow: 0 0 20px #ffad32aa;
 }
 
+/* ПОЯВА КНОПОК МЕНЮ */
+#menu > button {
+  animation: buttonReveal 0.9s ease-out both;
+  animation-delay: 0.65s;
+}
+
+#bottomMenu {
+  animation: bottomMenuReveal 1s ease-out both;
+  animation-delay: 1s;
+}
+
 /* ГОЛОВНА КНОПКА ГРАТИ */
 #start {
   min-width: 220px;
@@ -221,6 +242,9 @@ button:active {
     0 0 28px #ff730066,
     inset 0 2px 5px #ffffff66,
     0 7px 15px #000a;
+  animation:
+    buttonReveal 1s ease-out both,
+    startGlow 2.5s ease-in-out 1.5s infinite;
 }
 
 /* НИЖНІ КРУГЛІ КНОПКИ */
@@ -354,5 +378,119 @@ button:active {
       0 -250px, 40px -300px, 100px -200px, 70px -350px,
       180px -260px, 120px -190px, 250px -300px, 300px -220px;
     opacity: 0.65;
+  }
+}
+
+/* ПОЯВА ЛОГОТИПА */
+@keyframes logoReveal {
+  0% {
+    opacity: 0;
+    filter: brightness(2);
+    transform: translateY(-12px);
+    text-shadow: 0 0 30px #ffffff;
+  }
+  60% {
+    opacity: 1;
+    filter: brightness(1.8);
+    transform: translateY(0);
+  }
+  100% {
+    opacity: 1;
+    filter: brightness(1);
+  }
+}
+
+/* ПОЯВА НАЗВИ ГРИ */
+@keyframes titleReveal {
+  0% {
+    opacity: 0;
+    transform: scale(0.8) translateY(15px);
+    filter: brightness(2) blur(5px);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1.04) translateY(0);
+    filter: brightness(1.5) blur(0);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+    filter: brightness(1);
+  }
+}
+
+/* ПОЯВА КНОПОК */
+@keyframes buttonReveal {
+  0% {
+    opacity: 0;
+    transform: translateY(25px) scale(0.9);
+    filter: brightness(1.8);
+  }
+  70% {
+    opacity: 1;
+    transform: translateY(-3px) scale(1.03);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: brightness(1);
+  }
+}
+
+/* ПОЯВА НИЖНЬОГО МЕНЮ */
+@keyframes bottomMenuReveal {
+  0% {
+    opacity: 0;
+    transform: translateY(35px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ПУЛЬСАЦІЯ КНОПКИ ГРАТИ */
+@keyframes startGlow {
+  0%, 100% {
+    box-shadow:
+      0 0 12px #ff9d00aa,
+      0 0 28px #ff730066,
+      inset 0 2px 5px #ffffff66,
+      0 7px 15px #000a;
+  }
+  50% {
+    box-shadow:
+      0 0 20px #ffbd45,
+      0 0 45px #ff5b00aa,
+      0 0 65px #ff260044,
+      inset 0 2px 8px #ffffff99,
+      0 7px 15px #000a;
+  }
+}
+
+/* ЧЕРВОНИЙ СВІТЛОВИЙ ЕФЕКТ */
+@keyframes menuRedPulse {
+  0%, 100% {
+    box-shadow:
+      inset 0 0 70px #ff160022,
+      inset 0 0 140px #00000066;
+  }
+  50% {
+    box-shadow:
+      inset 0 0 100px #ff160055,
+      inset 0 0 180px #00000088;
+  }
+}
+
+/* ЗМЕНШЕННЯ АНІМАЦІЙ ЗА ПОТРЕБИ */
+@media (prefers-reduced-motion: reduce) {
+  #menu,
+  #menu h2,
+  #menu h3,
+  #menu > button,
+  #bottomMenu,
+  #start {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
   }
 }
