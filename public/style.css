@@ -1,4 +1,6 @@
 
+@import url('https://fonts.googleapis.com/css2?family=Black+Ops+One&display=swap');
+
 * {
   box-sizing: border-box;
   margin: 0;
@@ -88,17 +90,29 @@ html, body {
   content: none !important;
 }
 
-/* ЗАГОЛОВОК ГРИ */
+/* ЗАГОЛОВОК ГРИ — ZOMBIE SURVIVAL */
 #menu h3 {
-  color: #ffffff;
-  font-size: 27px;
-  font-weight: 900;
-  letter-spacing: 3px;
+  font-family: 'Black Ops One', Impact, sans-serif;
+  color: #ffd7a0;
+  background: linear-gradient(
+    180deg,
+    #fff8e9 0%,
+    #e8c99e 35%,
+    #ff8a24 70%,
+    #a92c16 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  font-size: 34px;
+  font-weight: 400;
+  letter-spacing: 2px;
   text-align: center;
-  text-shadow:
-    0 0 8px #ff8c00,
-    0 0 18px #ff5e00,
-    2px 3px 5px #000;
+  line-height: 1.2;
+  padding: 5px 10px;
+  filter: drop-shadow(0 2px 1px #170b08)
+          drop-shadow(0 0 5px #ff6a1a)
+          drop-shadow(0 0 13px #d52b16);
 }
 
 /* УСІ КНОПКИ */
