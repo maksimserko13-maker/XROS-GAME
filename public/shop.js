@@ -5,7 +5,6 @@
 
   const tg = window.Telegram?.WebApp;
 
-  // Видаляємо старі дублікати, якщо вони залишилися
   ["shopButton", "shopOverlay", "pauseButton", "pauseOverlay"].forEach(id => {
     document.getElementById(id)?.remove();
   });
@@ -21,31 +20,95 @@
   let shopReady = false;
   let purchasing = false;
 
+  const cartIcon = `
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M3 3h2l2.2 12.2a2 2 0 0 0 2 1.8h8.9a2 2 0 0 0 1.9-1.5L22 8H6"/>
+      <circle cx="10" cy="21" r="1.3"/>
+      <circle cx="18" cy="21" r="1.3"/>
+    </svg>
+  `;
+
+  const pauseIcon = `
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M8 5v14M16 5v14"/>
+    </svg>
+  `;
+
+  const playIcon = `
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="m8 5 12 7-12 7V5Z"/>
+    </svg>
+  `;
+
+  const homeIcon = `
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="m3 11 9-8 9 8"/>
+      <path d="M5 10v11h14V10"/>
+      <path d="M9 21v-7h6v7"/>
+    </svg>
+  `;
+
   const style = document.createElement("style");
 
   style.textContent = `
+    /* ЗАГАЛЬНІ ІКОНКИ */
+    #shopButton svg,
+    #pauseButton svg,
+    .pauseAction svg {
+      width: 27px;
+      height: 27px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      pointer-events: none;
+    }
+
+    /* КНОПКА МАГАЗИНУ */
     #shopButton {
       position: fixed;
       top: 58px;
       left: 50%;
       transform: translateX(-50%);
       z-index: 20;
-      padding: 11px 22px;
-      border: 1px solid #e8b94f;
-      border-radius: 12px;
-      background: linear-gradient(135deg,#81551b,#d99b2d);
-      color: white;
-      font-weight: bold;
-      font-size: 14px;
-      box-shadow: 0 4px 15px #0008;
+      width: 58px;
+      height: 58px;
+      padding: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 2px solid #ff5555;
+      border-radius: 50%;
+      background: linear-gradient(145deg,#702323,#260d12);
+      color: #ff5555;
+      box-shadow:
+        0 0 10px #ff252566,
+        0 0 22px #ff252533,
+        inset 0 0 12px #ff555522,
+        0 5px 12px #000b;
+      -webkit-tap-highlight-color: transparent;
     }
 
+    #shopButton svg {
+      width: 30px;
+      height: 30px;
+      filter: drop-shadow(0 0 5px #ff2525);
+    }
+
+    #shopButton:active {
+      transform: translateX(-50%) scale(.92);
+      background: linear-gradient(145deg,#a52d2d,#490f15);
+      box-shadow: 0 0 25px #ff2525bb;
+    }
+
+    /* ВІКНО МАГАЗИНУ */
     #shopOverlay {
       display: none;
       position: fixed;
       inset: 0;
       z-index: 1000;
-      background: rgba(0,0,0,.9);
+      background: rgba(0,0,0,.88);
       align-items: center;
       justify-content: center;
       padding: 12px;
@@ -62,19 +125,21 @@
       -webkit-overflow-scrolling: touch;
       overscroll-behavior: contain;
       touch-action: pan-y;
-      background: linear-gradient(160deg,#1d2930,#10171d);
-      border: 2px solid #d59b37;
+      background: linear-gradient(160deg,#29252a,#111318);
+      border: 2px solid #d94141;
       border-radius: 18px;
       padding: 18px;
       color: white;
-      box-shadow: 0 0 30px #000;
+      box-shadow: 0 0 25px #ff252533, 0 0 40px #000;
     }
 
     #shopPanel h2 {
       text-align: center;
-      color: #ffca55;
+      color: #ff5555;
       margin: 4px 0 12px;
       font-size: 25px;
+      letter-spacing: 3px;
+      text-shadow: 0 0 12px #ff252566;
     }
 
     #shopBalance {
@@ -86,21 +151,23 @@
     }
 
     .shopItem {
-      background: #293840;
-      border: 1px solid #52616a;
+      background: linear-gradient(145deg,#34343b,#1b1c22);
+      border: 1px solid #774044;
       border-radius: 12px;
       padding: 12px;
       margin-bottom: 11px;
+      box-shadow: inset 0 0 12px #ff25250a;
     }
 
     .shopName {
       font-weight: bold;
       font-size: 14px;
       margin-bottom: 5px;
+      color: #ff7777;
     }
 
     .shopDescription {
-      color: #b7c5ca;
+      color: #c1c5ca;
       font-size: 12px;
       margin-bottom: 9px;
     }
@@ -113,18 +180,21 @@
 
     .shopBuy {
       width: 100%;
-      border: 0;
+      border: 1px solid #ff7777;
       border-radius: 8px;
       padding: 11px;
-      background: linear-gradient(135deg,#c58b28,#f0bd4e);
-      color: #1b1b1b;
+      background: linear-gradient(135deg,#9d2929,#e34848);
+      color: white;
       font-weight: bold;
       font-size: 14px;
+      box-shadow: 0 0 10px #ff252533;
     }
 
     .shopBuy:disabled {
-      background: #59636a;
+      background: #45464c;
+      border-color: #666;
       color: #c4cbd0;
+      box-shadow: none;
     }
 
     #shopMessage {
@@ -138,37 +208,46 @@
     #shopClose {
       width: 100%;
       padding: 12px;
-      border: 1px solid #777;
+      border: 1px solid #ff5555;
       border-radius: 9px;
-      background: #343e45;
+      background: linear-gradient(135deg,#702323,#321116);
       color: white;
       font-weight: bold;
       margin-top: 5px;
     }
 
+    /* КНОПКА ПАУЗИ */
     #pauseButton {
       display: none;
       position: fixed;
       top: 14px;
       right: 14px;
       z-index: 30;
-      width: 46px;
-      height: 46px;
+      width: 48px;
+      height: 48px;
       padding: 0;
-      border: 2px solid #e6b64e;
+      border: 2px solid #ff5555;
       border-radius: 50%;
-      background: linear-gradient(145deg,#263943,#101820);
-      color: #ffffff;
-      font-size: 23px;
-      font-weight: bold;
-      line-height: 1;
-      text-align: center;
+      background: linear-gradient(145deg,#702323,#260d12);
+      color: #ff5555;
       align-items: center;
       justify-content: center;
-      box-shadow: 0 3px 12px #0009;
+      box-shadow: 0 0 12px #ff252566, 0 4px 12px #0009;
       -webkit-tap-highlight-color: transparent;
     }
 
+    #pauseButton svg {
+      width: 25px;
+      height: 25px;
+      filter: drop-shadow(0 0 5px #ff2525);
+    }
+
+    #pauseButton:active {
+      transform: scale(.92);
+      box-shadow: 0 0 22px #ff2525bb;
+    }
+
+    /* ВІКНО ПАУЗИ */
     #pauseOverlay {
       display: none;
       position: fixed;
@@ -186,36 +265,49 @@
       max-width: 330px;
       padding: 25px 20px;
       text-align: center;
-      background: linear-gradient(160deg,#263943,#10171d);
-      border: 2px solid #d59b37;
+      background: linear-gradient(160deg,#29252a,#111318);
+      border: 2px solid #d94141;
       border-radius: 18px;
-      box-shadow: 0 0 30px #000;
+      box-shadow: 0 0 25px #ff252533, 0 0 30px #000;
       color: white;
     }
 
     #pausePanel h2 {
-      color: #ffca55;
+      color: #ff5555;
       font-size: 27px;
+      letter-spacing: 3px;
       margin: 5px 0 25px;
+      text-shadow: 0 0 12px #ff252566;
     }
 
     .pauseAction {
       width: 100%;
       padding: 14px;
       margin: 8px 0;
-      border: 0;
+      border: 1px solid;
       border-radius: 10px;
       font-weight: bold;
       font-size: 15px;
       color: white;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .pauseAction svg {
+      width: 21px;
+      height: 21px;
     }
 
     #resumeButton {
-      background: linear-gradient(135deg,#247a45,#36b866);
+      background: linear-gradient(135deg,#17683c,#279c59);
+      border-color: #55db87;
     }
 
     #homeButton {
-      background: linear-gradient(135deg,#8b2929,#d64b3e);
+      background: linear-gradient(135deg,#702323,#bd3030);
+      border-color: #ff5555;
     }
   `;
 
@@ -223,7 +315,8 @@
 
   const button = document.createElement("button");
   button.id = "shopButton";
-  button.textContent = "🛒 SHOP";
+  button.setAttribute("aria-label", "Відкрити магазин");
+  button.innerHTML = cartIcon;
 
   const overlay = document.createElement("div");
   overlay.id = "shopOverlay";
@@ -390,16 +483,23 @@
 
   const pauseButton = document.createElement("button");
   pauseButton.id = "pauseButton";
-  pauseButton.textContent = "Ⅱ";
+  pauseButton.setAttribute("aria-label", "Пауза");
+  pauseButton.innerHTML = pauseIcon;
 
   const pauseOverlay = document.createElement("div");
   pauseOverlay.id = "pauseOverlay";
 
   pauseOverlay.innerHTML = `
     <div id="pausePanel">
-      <h2>⏸ ПАУЗА</h2>
-      <button class="pauseAction" id="resumeButton">▶️ ПРОДОВЖИТИ</button>
-      <button class="pauseAction" id="homeButton">🏠 ГОЛОВНЕ МЕНЮ</button>
+      <h2>ПАУЗА</h2>
+      <button class="pauseAction" id="resumeButton">
+        ${playIcon}
+        ПРОДОВЖИТИ
+      </button>
+      <button class="pauseAction" id="homeButton">
+        ${homeIcon}
+        ГОЛОВНЕ МЕНЮ
+      </button>
     </div>
   `;
 
@@ -446,7 +546,7 @@
     gameOverScreen.style.display = "none";
     menu.style.display = "flex";
 
-    button.style.display = "block";
+    button.style.display = "flex";
 
     const hud = document.getElementById("hud");
     if (hud) hud.style.display = "none";
