@@ -5,80 +5,125 @@
   padding: 0;
 }
 
-html,
-body {
+html, body {
   width: 100%;
-  min-height: 100%;
+  height: 100%;
+  overflow: hidden;
   background: #080b12;
-  color: #ffffff;
+  color: white;
   font-family: Arial, sans-serif;
-  overflow-x: hidden;
+  touch-action: none;
+  user-select: none;
 }
 
-body {
-  display: flex;
-  justify-content: center;
-  align-items: flex-start;
-}
-
-#game,
-.game-container,
-#gameContainer {
+#game {
   position: relative;
   width: 100%;
   max-width: 480px;
-  min-height: 100vh;
+  height: 100dvh;
+  min-height: 500px;
+  margin: auto;
   overflow: hidden;
   background: #101820;
 }
 
-canvas {
-  display: block;
+#game h1 {
+  position: absolute;
+  top: 12px;
   width: 100%;
-  height: auto;
-  max-width: 100%;
-  touch-action: none;
+  text-align: center;
+  color: #ffb52e;
+  font-size: 24px;
+  z-index: 5;
+}
+
+#menu {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 25px;
+  background: #101820;
+}
+
+#menu h2 {
+  color: #ffb52e;
+  font-size: 28px;
 }
 
 button {
-  cursor: pointer;
-  touch-action: manipulation;
-  user-select: none;
-  -webkit-tap-highlight-color: transparent;
+  border: 2px solid #ffb52e;
+  border-radius: 12px;
+  background: #202b35;
+  color: white;
+  padding: 15px 25px;
+  font-size: 18px;
+  font-weight: bold;
 }
 
-#joystick,
-#shootButton,
-.joystick,
-.shoot-button {
+#gameCanvas {
   position: absolute;
-  z-index: 20;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  background: #18251c;
   touch-action: none;
-  user-select: none;
+}
+
+#controls {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 6;
 }
 
 #joystick {
-  left: 20px;
-  bottom: 25px;
+  position: absolute;
+  left: 25px;
+  bottom: 35px;
+  width: 110px;
+  height: 110px;
+  border-radius: 50%;
+  background: #ffffff33;
+  border: 3px solid #ffffff88;
+  pointer-events: auto;
 }
 
-#shootButton {
-  right: 20px;
-  bottom: 25px;
+#joystickKnob {
+  position: absolute;
+  left: 30px;
+  top: 30px;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: #ffb52e;
 }
 
-.hidden {
-  display: none !important;
+#shoot {
+  position: absolute;
+  right: 25px;
+  bottom: 45px;
+  width: 95px;
+  height: 95px;
+  border-radius: 50%;
+  background: #a51d1d;
+  border-color: #ff5555;
+  pointer-events: auto;
+  font-size: 15px;
 }
 
-@media (max-width: 600px) {
-  body {
-    min-height: 100dvh;
-  }
-
-  #game,
-  .game-container,
-  #gameContainer {
-    min-height: 100dvh;
-  }
+#gameOver {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  background: #000c;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
 }
