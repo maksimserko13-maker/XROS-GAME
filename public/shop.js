@@ -1,3 +1,4 @@
+
 (() => {
   const tg = window.Telegram?.WebApp;
 
@@ -33,9 +34,10 @@
   style.textContent = `
     #shopButton {
       position: fixed;
-      top: 58px;
+      top: auto;
+      bottom: 120px;
       left: 50%;
-      transform: translateX(-50%);
+      translate: -50% 0;
       z-index: 20;
       padding: 11px 22px;
       border: 1px solid #e8b94f;
@@ -45,6 +47,7 @@
       font-weight: bold;
       font-size: 14px;
       box-shadow: 0 4px 15px #0008;
+      white-space: nowrap;
     }
 
     #shopOverlay {
@@ -328,7 +331,6 @@
     }
   }
 
-  // Стежимо за відкриттям і закриттям меню.
   const menuObserver = new MutationObserver(() => {
     updateShopVisibility();
   });
@@ -340,8 +342,6 @@
     attributeFilter: ["style", "class", "hidden"]
   });
 
-  // Якщо натиснули налаштування, рекорди або інформацію —
-  // ховаємо кнопку магазину.
   menu.addEventListener("click", event => {
     const clicked = event.target.closest("button");
 
