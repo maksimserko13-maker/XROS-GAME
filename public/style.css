@@ -61,6 +61,43 @@ html, body {
     url("./menu-bg.jpeg.JPEG") center center / cover no-repeat;
 }
 
+/* АТМОСФЕРНИЙ ДИМ */
+#menu::before {
+  content: "";
+  position: absolute;
+  inset: -25%;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 15% 75%, #aeb8c022 0%, transparent 35%),
+    radial-gradient(ellipse at 80% 60%, #8d929b20 0%, transparent 40%),
+    radial-gradient(ellipse at 45% 20%, #5d657522 0%, transparent 35%),
+    radial-gradient(ellipse at 70% 90%, #ff47151c 0%, transparent 35%);
+  filter: blur(25px);
+  animation: menuSmoke 18s ease-in-out infinite alternate;
+}
+
+/* МЕРЕХТІННЯ ПОЖЕЖІ */
+#menu::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 10% 85%, #ff3b181c 0%, transparent 40%),
+    radial-gradient(ellipse at 90% 25%, #ff70100e 0%, transparent 35%);
+  animation: fireFlicker 4s ease-in-out infinite alternate;
+}
+
+/* ПОВЕРХНЕВИЙ ШАР МЕНЮ */
+#menu > h2,
+#menu > h3,
+#menu > #start,
+#menu > #bottomMenu {
+  z-index: 2;
+}
+
 /* ЛОГОТИП */
 #menu h2 {
   position: absolute;
@@ -255,4 +292,43 @@ button:active {
   align-items: center;
   justify-content: center;
   gap: 20px;
+}
+
+/* АНІМАЦІЇ АТМОСФЕРИ */
+@keyframes menuSmoke {
+  0% {
+    transform: translate(-4%, 2%) scale(1);
+    opacity: 0.45;
+  }
+  50% {
+    transform: translate(3%, -3%) scale(1.12);
+    opacity: 0.8;
+  }
+  100% {
+    transform: translate(6%, 2%) scale(1.2);
+    opacity: 0.55;
+  }
+}
+
+@keyframes fireFlicker {
+  0% {
+    opacity: 0.35;
+    filter: brightness(0.8);
+  }
+  25% {
+    opacity: 0.65;
+    filter: brightness(1.2);
+  }
+  50% {
+    opacity: 0.4;
+    filter: brightness(0.9);
+  }
+  75% {
+    opacity: 0.8;
+    filter: brightness(1.25);
+  }
+  100% {
+    opacity: 0.45;
+    filter: brightness(1);
+  }
 }
