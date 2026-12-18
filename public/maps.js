@@ -129,17 +129,20 @@
       font-weight:bold;
     }
 
-    /* КНОПКА ВИБОРУ КАРТИ */
+    /* КНОПКА ВИБОРУ КАРТИ — ЦЕНТРУЄТЬСЯ ВІДНОСНО ЕКРАНА */
     #mapOpenButton {
-      position:absolute;
+      position:fixed !important;
       bottom:115px;
-      left:50%;
-      transform:translateX(-50%);
+      left:50% !important;
+      right:auto !important;
+      transform:translateX(-50%) !important;
+
       display:block;
       width:calc(100% - 40px);
       max-width:280px;
       margin:0;
       padding:13px;
+
       border:1px solid #ff5555;
       border-radius:12px;
       background:linear-gradient(145deg,#702323,#260d12);
@@ -147,16 +150,18 @@
       font-weight:bold;
       font-size:14px;
       letter-spacing:1px;
+
       box-shadow:
         0 0 12px #ff252544,
         inset 0 0 10px #ff252522,
         0 4px 12px #000b;
-      z-index:10;
+
+      z-index:100;
       -webkit-tap-highlight-color:transparent;
     }
 
     #mapOpenButton:active {
-      transform:translateX(-50%) scale(.96);
+      transform:translateX(-50%) scale(.96) !important;
       box-shadow:0 0 22px #ff2525aa;
     }
   `;
