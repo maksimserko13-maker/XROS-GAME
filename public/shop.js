@@ -1,10 +1,18 @@
 
 (() => {
+  if (window.xrosShopInitialized) return;
+  window.xrosShopInitialized = true;
+
   const tg = window.Telegram?.WebApp;
+
+  // Видаляємо старі дублікати, якщо вони залишилися
+  ["shopButton", "shopOverlay", "pauseButton", "pauseOverlay"].forEach(id => {
+    document.getElementById(id)?.remove();
+  });
 
   const upgrades = {
     damage: { name: "🔫 СИЛА", description: "Більше шкоди ворогам" },
-    fire_rate: { name: "⚡ ШВИДКІСТЬ СТРІЛЬБИ", description: "Швидше здійснює постріли" },
+    fire_rate: { name: "⚡ ШВИДКІСТЬ СТРІЛЬБИ", description: "Швидше здійснювати постріли" },
     speed: { name: "🏃 ШВИДКІСТЬ", description: "Швидше пересування" },
     health: { name: "❤️ ЗДОРОВ'Я", description: "Більше запасу здоров'я" }
   };
