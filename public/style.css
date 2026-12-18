@@ -58,11 +58,11 @@ html, body {
     radial-gradient(ellipse at center, #172b3b 0%, #101820 55%, #080b12 100%);
 }
 
-/* ЛОГОТИП XROS GAMES */
+/* ЛОГОТИП XROS GAMES — САМИЙ КУТ */
 #menu h2 {
   position: absolute;
-  top: 28px;
-  left: 22px;
+  top: calc(env(safe-area-inset-top, 0px) + 10px);
+  left: calc(env(safe-area-inset-left, 0px) + 10px);
   width: auto;
   font-family: Arial, sans-serif;
   font-size: 18px !important;
