@@ -14,10 +14,16 @@ html, body {
   font-family: Arial, sans-serif;
   touch-action: none;
   user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  overscroll-behavior: none;
+  position: fixed;
+  inset: 0;
 }
 
 #game {
-  position: relative;
+  position: fixed;
+  inset: 0;
   width: 100%;
   max-width: 480px;
   height: 100dvh;
@@ -25,6 +31,7 @@ html, body {
   margin: auto;
   overflow: hidden;
   background: #101820;
+  touch-action: none;
 }
 
 #game h1 {
@@ -62,6 +69,7 @@ button {
   padding: 15px 25px;
   font-size: 18px;
   font-weight: bold;
+  touch-action: none;
 }
 
 #gameCanvas {
@@ -79,6 +87,7 @@ button {
   inset: 0;
   pointer-events: none;
   z-index: 6;
+  touch-action: none;
 }
 
 #joystick {
@@ -91,6 +100,7 @@ button {
   background: #ffffff33;
   border: 3px solid #ffffff88;
   pointer-events: auto;
+  touch-action: none;
 }
 
 #joystickKnob {
@@ -101,6 +111,7 @@ button {
   height: 44px;
   border-radius: 50%;
   background: #ffb52e;
+  touch-action: none;
 }
 
 #shoot {
@@ -113,7 +124,15 @@ button {
   background: #a51d1d;
   border-color: #ff5555;
   pointer-events: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  text-align: center;
+  white-space: nowrap;
   font-size: 15px;
+  line-height: 1;
+  touch-action: none;
 }
 
 #gameOver {
@@ -126,15 +145,4 @@ button {
   align-items: center;
   justify-content: center;
   gap: 20px;
-}
-
-#shoot {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-  text-align: center;
-  white-space: nowrap;
-  font-size: 15px;
-  line-height: 1;
 }
