@@ -55,18 +55,23 @@
       position: fixed;
       inset: 0;
       z-index: 1000;
-      background: rgba(0,0,0,.88);
+      background: rgba(0,0,0,.9);
       align-items: center;
       justify-content: center;
-      padding: 16px;
+      padding: 12px;
       font-family: Arial,sans-serif;
+      overscroll-behavior: contain;
     }
 
     #shopPanel {
       width: 100%;
       max-width: 390px;
-      max-height: 85vh;
+      height: 85vh;
+      max-height: 700px;
       overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
+      touch-action: pan-y;
       background: linear-gradient(160deg,#1d2930,#10171d);
       border: 2px solid #d59b37;
       border-radius: 18px;
@@ -79,6 +84,7 @@
       text-align: center;
       color: #ffca55;
       margin: 4px 0 12px;
+      font-size: 25px;
     }
 
     #shopBalance {
@@ -155,14 +161,14 @@
 
   const button = document.createElement("button");
   button.id = "shopButton";
-  button.textContent = "🛒 МАГАЗИН";
+  button.textContent = "🛒 SHOP";
 
   const overlay = document.createElement("div");
   overlay.id = "shopOverlay";
 
   overlay.innerHTML = `
     <div id="shopPanel">
-      <h2>🛒 XROS SHOP</h2>
+      <h2>SHOP</h2>
       <div id="shopBalance">🪙 0</div>
       <div id="shopItems"></div>
       <div id="shopMessage"></div>
@@ -172,13 +178,18 @@
 
   document.body.append(button, overlay);
 
+  const panel = document.getElementById("shopPanel");
   const items = document.getElementById("shopItems");
   const balance = document.getElementById("shopBalance");
   const message = document.getElementById("shopMessage");
 
+  // Дозволяємо прокручувати магазин, не прокручуючи всю гру.
+  panel.addEventListener("touchmove", event => {
+    event.stopPropagation();
+  }, { passive: true });
+
   function updateShop() {
     balance.textContent = `🪙 ${Number(coins || 0)}`;
-
     items.innerHTML = "";
 
     for (const [key, upgrade] of Object.entries(upgrades)) {
@@ -222,6 +233,8 @@
       message.textContent = "Відкрий гру через Telegram.";
       return;
     }
+
+    message.textContent = "Завантаження...";
 
     try {
       const response = await fetch(
@@ -283,14 +296,17 @@
         throw new Error(result.error || "Покупка не вдалася");
       }
 
-      const purchase = result.result || result.data || result;
+      const purchaseResult = result.result || result.data || result;
 
-      if (purchase.success === false) {
-        throw new Error(purchase.error || "Покупка не вдалася");
+      if (purchaseResult.success === false) {
+        throw new Error(purchaseResult.error || "Покупка не вдалася");
       }
 
-      levels[key] = Number(purchase.level || levels[key] + 1);
-      coins = Number(purchase.coins ?? coins);
+      levels[key] = Number(
+        purchaseResult.level || levels[key] + 1
+      );
+
+      coins = Number(purchaseResult.coins ?? coins);
 
       if (typeof updateHUD === "function") updateHUD();
 
@@ -300,6 +316,7 @@
     } catch (error) {
       message.textContent = "❌ " + error.message;
       console.error("Purchase error:", error);
+
     } finally {
       purchasing = false;
     }
