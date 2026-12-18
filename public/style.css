@@ -64,21 +64,35 @@ html, body {
   top: 28px;
   left: 22px;
   width: auto;
-  color: #ffffff;
   font-family: Arial, sans-serif;
-  font-size: 27px;
+  font-size: 18px !important;
   font-weight: 900;
   font-style: italic;
-  letter-spacing: 2px;
+  letter-spacing: 1.5px;
   text-transform: uppercase;
+  color: #ffffff !important;
   text-shadow:
     0 0 5px #ffffff66,
     0 0 12px #ffffff33;
 }
 
-/* СИНЄ СЛОВО GAMES */
+/* XROS — БІЛИЙ */
+#menu h2 .logo-xros {
+  color: #ffffff !important;
+}
+
+/* GAMES — БЛАКИТНИЙ */
+#menu h2 .logo-games {
+  color: #35d9ff !important;
+  text-shadow:
+    0 0 4px #35d9ff,
+    0 0 9px #00bfff,
+    0 0 18px #008cff;
+}
+
+/* ВИМИКАЄМО СТАРИЙ ДОДАТКОВИЙ ТЕКСТ */
 #menu h2::after {
-  content: none;
+  content: none !important;
 }
 
 /* КНОПКИ */
