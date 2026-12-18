@@ -51,10 +51,12 @@ module.exports = async (req, res) => {
   }
 
   try {
-    const { initData, score } = req.body || {};
+    const { initData, score, runId } = req.body || {};
 
     if (
       typeof initData !== "string" ||
+      typeof runId !== "string" ||
+      !/^[a-f0-9-]{36}$/i.test(runId) ||
       !Number.isSafeInteger(score) ||
       score < 0 ||
       score > 1000000
@@ -119,7 +121,8 @@ module.exports = async (req, res) => {
 
     return res.status(200).json({
       success: true,
-      coins: Number(balance.coins || 0)
+      coins: Number(balance.coins || 0),
+      message: "Рекорд збережено"
     });
 
   } catch (error) {
