@@ -15,23 +15,14 @@
       white-space: nowrap;
     }
 
-    #menu h2::after {
-      content: none;
-    }
-
-    #menu h2 .logo-xros {
-      color: #ffffff;
-    }
+    #menu h2::after { content: none; }
+    #menu h2 .logo-xros { color: #ffffff; }
 
     #menu h2 .logo-games {
       color: #00c8ff;
-      text-shadow:
-        0 0 5px #00c8ff,
-        0 0 12px #00aaff,
-        0 0 24px #0077ff;
+      text-shadow: 0 0 5px #00c8ff, 0 0 12px #00aaff, 0 0 24px #0077ff;
     }
 
-    /* ІКОНКИ НИЖНІХ КНОПОК */
     #bottomMenu .menu-icon {
       width: 34px;
       height: 34px;
@@ -50,10 +41,7 @@
       justify-content: center;
       background: linear-gradient(145deg, #3b171b, #130d12);
       border: 2px solid #ff4545;
-      box-shadow:
-        0 0 10px #ff252566,
-        inset 0 0 12px #ff252522,
-        0 5px 12px #000b;
+      box-shadow: 0 0 10px #ff252566, inset 0 0 12px #ff252522, 0 5px 12px #000b;
     }
 
     #bottomMenu button:active {
@@ -97,13 +85,7 @@
       content: "";
       position: absolute;
       inset: 0;
-      background: linear-gradient(
-        180deg,
-        #0008,
-        transparent 35%,
-        transparent 65%,
-        #000b
-      );
+      background: linear-gradient(180deg, #0008, transparent 35%, transparent 65%, #000b);
       pointer-events: none;
     }
 
@@ -131,9 +113,7 @@
 
     .loading-logo span {
       color: #35d9ff;
-      text-shadow:
-        0 0 8px #00c8ff,
-        0 0 20px #0077ff;
+      text-shadow: 0 0 8px #00c8ff, 0 0 20px #0077ff;
     }
 
     .loading-line {
@@ -150,10 +130,7 @@
       letter-spacing: 2px;
       line-height: 1.2;
       color: #ffd2a0;
-      text-shadow:
-        0 0 8px #ff8a24,
-        0 0 20px #e43a19,
-        0 4px 5px #000;
+      text-shadow: 0 0 8px #ff8a24, 0 0 20px #e43a19, 0 4px 5px #000;
     }
 
     .loading-subtitle {
@@ -172,9 +149,7 @@
       border: 1px solid #ff5555aa;
       border-radius: 20px;
       background: #080b12;
-      box-shadow:
-        0 0 12px #ff252544,
-        inset 0 0 6px #000;
+      box-shadow: 0 0 12px #ff252544, inset 0 0 6px #000;
     }
 
     #loadingProgress {
@@ -183,7 +158,7 @@
       border-radius: 20px;
       background: linear-gradient(90deg, #a71919, #ff4545, #ffb52e);
       box-shadow: 0 0 12px #ff3939;
-      transition: width 0.25s ease;
+      transition: width 0.1s linear;
     }
 
     .loading-status {
@@ -197,9 +172,7 @@
       letter-spacing: 2px;
     }
 
-    #loadingPercent {
-      color: #ff7777;
-    }
+    #loadingPercent { color: #ff7777; }
 
     .loading-warning {
       position: absolute;
@@ -210,26 +183,17 @@
       z-index: 3;
     }
 
-    /* ДИМ */
     .loading-smoke {
       position: absolute;
       width: 230px;
       height: 230px;
       border-radius: 50%;
-      background: radial-gradient(
-        circle,
-        #aab0b022,
-        #7077800d 45%,
-        transparent 70%
-      );
+      background: radial-gradient(circle, #aab0b022, #7077800d 45%, transparent 70%);
       filter: blur(25px);
       animation: smokeMove 9s ease-in-out infinite alternate;
     }
 
-    .loading-smoke.one {
-      left: -100px;
-      bottom: 5%;
-    }
+    .loading-smoke.one { left: -100px; bottom: 5%; }
 
     .loading-smoke.two {
       right: -100px;
@@ -237,7 +201,6 @@
       animation-delay: -4s;
     }
 
-    /* ЛЕТЮЧІ ІСКРИ */
     .loading-embers {
       position: absolute;
       inset: 0;
@@ -273,16 +236,10 @@
     }
 
     @keyframes emberRise {
-      0% {
-        transform: translateY(0) translateX(0) scale(0.5);
-        opacity: 0;
-      }
+      0% { transform: translateY(0) translateX(0) scale(0.5); opacity: 0; }
       15% { opacity: 1; }
       85% { opacity: 0.8; }
-      100% {
-        transform: translateY(-110vh) translateX(35px) scale(1.4);
-        opacity: 0;
-      }
+      100% { transform: translateY(-110vh) translateX(35px) scale(1.4); opacity: 0; }
     }
   </style>
 </head>
@@ -302,17 +259,14 @@
 
 <div id="game">
 
-  <!-- ЕКРАН ЗАВАНТАЖЕННЯ -->
   <div id="loadingScreen">
     <div class="loading-smoke one"></div>
     <div class="loading-smoke two"></div>
-
     <div class="loading-embers" id="loadingEmbers"></div>
 
     <div class="loading-content">
       <div class="loading-logo">XROS <span>GAMES</span></div>
       <div class="loading-line"></div>
-
       <div class="loading-title">ZOMBIE<br>SURVIVAL</div>
       <div class="loading-subtitle">THE APOCALYPSE BEGINS</div>
 
@@ -337,7 +291,6 @@
 
     <div id="bottomMenu" style="position:absolute;bottom:25px;left:0;width:100%;display:flex;justify-content:space-evenly;align-items:center;">
 
-      <!-- НАЛАШТУВАННЯ -->
       <button id="settingsButton" aria-label="Налаштування" style="width:76px;height:76px;border-radius:50%;padding:0;">
         <svg class="menu-icon" viewBox="0 0 24 24">
           <path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z"/>
@@ -345,7 +298,6 @@
         </svg>
       </button>
 
-      <!-- РЕКОРДИ -->
       <button id="recordsButton" aria-label="Рекорди" style="width:76px;height:76px;border-radius:50%;padding:0;">
         <svg class="menu-icon" viewBox="0 0 24 24">
           <path d="M8 4h8v4a4 4 0 0 1-8 0V4Z"/>
@@ -357,7 +309,6 @@
         </svg>
       </button>
 
-      <!-- ПРО ГРУ -->
       <button id="aboutButton" aria-label="Про гру" style="width:76px;height:76px;border-radius:50%;padding:0;">
         <svg class="menu-icon" viewBox="0 0 24 24">
           <circle cx="12" cy="12" r="9"/>
@@ -365,7 +316,6 @@
           <path d="M12 8h.01"/>
         </svg>
       </button>
-
     </div>
 
     <div id="settingsPanel" class="popup-panel" style="display:none;position:absolute;inset:0;z-index:30;background:#101820;flex-direction:column;align-items:center;justify-content:center;gap:22px;">
@@ -491,7 +441,7 @@
 <script src="language.js"></script>
 <script src="maps.js"></script>
 
-<!-- АНІМАЦІЯ ЗАВАНТАЖЕННЯ -->
+<!-- АНІМАЦІЯ ЗАВАНТАЖЕННЯ: РІВНО 8 СЕКУНД -->
 <script>
   (() => {
     const screen = document.getElementById("loadingScreen");
@@ -501,7 +451,6 @@
 
     if (!screen || !progress || !percent) return;
 
-    // Створюємо літаючі іскри
     for (let i = 0; i < 24; i++) {
       const ember = document.createElement("span");
       ember.className = "loading-ember";
@@ -512,47 +461,33 @@
       embers.appendChild(ember);
     }
 
-    let currentProgress = 0;
+    const loadingDuration = 8000;
+    const startTime = performance.now();
 
-    // Плавно рухаємо прогрес до 90%
     const progressTimer = setInterval(() => {
-      if (currentProgress < 90) {
-        currentProgress += Math.random() * 5 + 1;
-        currentProgress = Math.min(currentProgress, 90);
+      const elapsed = performance.now() - startTime;
+      const value = Math.min(100, (elapsed / loadingDuration) * 100);
 
-        progress.style.width = currentProgress + "%";
-        percent.textContent = Math.floor(currentProgress) + "%";
+      progress.style.width = value + "%";
+      percent.textContent = Math.floor(value) + "%";
+
+      if (value >= 100) {
+        clearInterval(progressTimer);
       }
-    }, 180);
+    }, 50);
 
-    let finished = false;
-
-    function finishLoading() {
-      if (finished) return;
-      finished = true;
-
+    setTimeout(() => {
       clearInterval(progressTimer);
 
       progress.style.width = "100%";
       percent.textContent = "100%";
 
+      screen.classList.add("hidden");
+
       setTimeout(() => {
-        screen.classList.add("hidden");
-
-        setTimeout(() => {
-          screen.remove();
-        }, 900);
-      }, 450);
-    }
-
-    if (document.readyState === "complete") {
-      setTimeout(finishLoading, 300);
-    } else {
-      window.addEventListener("load", finishLoading, { once: true });
-    }
-
-    // Запасний захист, якщо подія завантаження не спрацює
-    setTimeout(finishLoading, 15000);
+        screen.remove();
+      }, 900);
+    }, loadingDuration);
   })();
 </script>
 
