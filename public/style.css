@@ -55,7 +55,7 @@ html, body {
   justify-content: center;
   gap: 25px;
   background:
-    linear-gradient(rgba(5, 10, 18, 0.35), rgba(5, 10, 18, 0.55)),
+    linear-gradient(rgba(5, 10, 18, 0.10), rgba(5, 10, 18, 0.25)),
     url("./menu-bg.jpeg.JPEG") center center / cover no-repeat;
 }
 
@@ -72,9 +72,7 @@ html, body {
   letter-spacing: 1.5px;
   text-transform: uppercase;
   color: #ffffff !important;
-  text-shadow:
-    0 0 5px #ffffff66,
-    0 0 12px #ffffff33;
+  text-shadow: 0 0 5px #ffffff66, 0 0 12px #ffffff33;
 }
 
 #menu h2 .logo-xros {
@@ -83,32 +81,78 @@ html, body {
 
 #menu h2 .logo-games {
   color: #35d9ff !important;
-  text-shadow:
-    0 0 4px #35d9ff,
-    0 0 9px #00bfff,
-    0 0 18px #008cff;
+  text-shadow: 0 0 4px #35d9ff, 0 0 9px #00bfff, 0 0 18px #008cff;
 }
 
 #menu h2::after {
   content: none !important;
 }
 
-/* КНОПКИ */
+/* ЗАГОЛОВОК ГРИ */
+#menu h3 {
+  color: #ffffff;
+  font-size: 27px;
+  font-weight: 900;
+  letter-spacing: 3px;
+  text-align: center;
+  text-shadow:
+    0 0 8px #ff8c00,
+    0 0 18px #ff5e00,
+    2px 3px 5px #000;
+}
+
+/* УСІ КНОПКИ */
 button {
-  border: 2px solid #ffb52e;
-  border-radius: 12px;
-  background: #202b35;
+  border: 2px solid #ffad32;
+  border-radius: 14px;
+  background: linear-gradient(145deg, #303b45, #111a23);
   color: white;
   padding: 15px 25px;
   font-size: 18px;
-  font-weight: bold;
+  font-weight: 900;
+  letter-spacing: 1px;
+  text-shadow: 0 2px 4px #000;
+  box-shadow:
+    0 0 8px #ff9d2455,
+    inset 0 0 10px #ffffff0d,
+    0 5px 12px #0008;
   touch-action: none;
-  transition: 0.2s ease;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
 button:active {
-  transform: scale(0.96);
-  box-shadow: 0 0 15px #ffb52e88;
+  transform: scale(0.95);
+  box-shadow: 0 0 20px #ffad32aa;
+}
+
+/* ГОЛОВНА КНОПКА ГРАТИ */
+#start {
+  min-width: 220px;
+  padding: 18px 35px;
+  border: 2px solid #ffd078;
+  border-radius: 15px;
+  background: linear-gradient(135deg, #ffbd45, #ed7100 55%, #a83b00);
+  color: #ffffff;
+  font-size: 23px;
+  font-weight: 900;
+  letter-spacing: 3px;
+  text-shadow: 0 2px 5px #572000;
+  box-shadow:
+    0 0 12px #ff9d00aa,
+    0 0 28px #ff730066,
+    inset 0 2px 5px #ffffff66,
+    0 7px 15px #000a;
+}
+
+/* НИЖНІ КРУГЛІ КНОПКИ */
+#bottomMenu button {
+  background: linear-gradient(145deg, #303d49ee, #101820ee);
+  border: 2px solid #ffb52e;
+  color: #ffffff;
+  box-shadow:
+    0 0 12px #ff9d0055,
+    inset 0 0 12px #ffffff12,
+    0 5px 12px #0009;
 }
 
 /* ІГРОВЕ ПОЛЕ */
@@ -122,7 +166,7 @@ button:active {
   touch-action: none;
 }
 
-/* КЕРУВАННЯ — ПРИХОВАНЕ В МЕНЮ */
+/* КЕРУВАННЯ */
 #controls {
   display: none;
   position: absolute;
@@ -163,7 +207,7 @@ button:active {
   width: 95px;
   height: 95px;
   border-radius: 50%;
-  background: #a51d1d;
+  background: linear-gradient(145deg, #d52b24, #720b0b);
   border-color: #ff5555;
   pointer-events: auto;
   display: flex;
@@ -177,7 +221,7 @@ button:active {
   touch-action: none;
 }
 
-/* HUD — ТІЛЬКИ ПІД ЧАС ГРИ */
+/* HUD */
 #hud {
   display: none;
 }
