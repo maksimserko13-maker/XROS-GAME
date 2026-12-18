@@ -76,13 +76,9 @@ html, body {
     0 0 12px #ffffff33;
 }
 
+/* СИНЄ СЛОВО GAMES */
 #menu h2::after {
-  content: " GAMES";
-  color: #00c8ff;
-  text-shadow:
-    0 0 5px #00c8ff,
-    0 0 12px #00aaff,
-    0 0 24px #0077ff;
+  content: none;
 }
 
 /* КНОПКИ */
