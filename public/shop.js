@@ -51,7 +51,6 @@
   const style = document.createElement("style");
 
   style.textContent = `
-    /* ЗАГАЛЬНІ ІКОНКИ */
     #shopButton svg,
     #pauseButton svg,
     .pauseAction svg {
@@ -65,41 +64,41 @@
       pointer-events: none;
     }
 
-    /* КНОПКА МАГАЗИНУ */
-    #shopButton {
-      position: fixed;
-      top: 58px;
-      left: 50%;
-      transform: translateX(-50%);
+    /* ІКОНКА МАГАЗИНУ В НИЖНЬОМУ МЕНЮ */
+    #bottomMenu #shopButton {
+      position: relative;
+      top: auto;
+      left: auto;
+      transform: none;
       z-index: 20;
-      width: 58px;
-      height: 58px;
+      width: 76px;
+      height: 76px;
+      min-width: 76px;
       padding: 0;
       display: flex;
       align-items: center;
       justify-content: center;
-      border: 2px solid #ff5555;
+      border: 2px solid #ff4545;
       border-radius: 50%;
-      background: linear-gradient(145deg,#702323,#260d12);
-      color: #ff5555;
+      background: linear-gradient(145deg,#3b171b,#130d12);
+      color: #ff4545;
       box-shadow:
         0 0 10px #ff252566,
-        0 0 22px #ff252533,
-        inset 0 0 12px #ff555522,
+        inset 0 0 12px #ff252522,
         0 5px 12px #000b;
       -webkit-tap-highlight-color: transparent;
     }
 
-    #shopButton svg {
-      width: 30px;
-      height: 30px;
+    #bottomMenu #shopButton svg {
+      width: 34px;
+      height: 34px;
       filter: drop-shadow(0 0 5px #ff2525);
     }
 
-    #shopButton:active {
-      transform: translateX(-50%) scale(.92);
-      background: linear-gradient(145deg,#a52d2d,#490f15);
-      box-shadow: 0 0 25px #ff2525bb;
+    #bottomMenu #shopButton:active {
+      transform: scale(.92);
+      background: linear-gradient(145deg,#702323,#260d12);
+      box-shadow: 0 0 22px #ff2525bb;
     }
 
     /* ВІКНО МАГАЗИНУ */
@@ -331,7 +330,16 @@
     </div>
   `;
 
-  document.body.append(button, overlay);
+  // Додаємо магазин поруч з іншими іконками
+  const bottomMenu = document.getElementById("bottomMenu");
+
+  if (bottomMenu) {
+    bottomMenu.appendChild(button);
+  } else {
+    document.body.appendChild(button);
+  }
+
+  document.body.appendChild(overlay);
 
   const panel = document.getElementById("shopPanel");
   const items = document.getElementById("shopItems");
