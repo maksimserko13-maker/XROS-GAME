@@ -65,7 +65,7 @@ const joystickState = {
 let shooting = false;
 
 // =====================================
-// TELEGRAM + COINS + MAP PROGRESS
+// TELEGRAM + COINS
 // =====================================
 
 function getTelegram() {
@@ -411,6 +411,73 @@ function spawnZombie() {
 }
 
 // =====================================
+// BOSS CONFIGURATION
+// =====================================
+
+const bossTypes = {
+  mutant: {
+    name: "МУТАНТ",
+    hp: 180,
+    speed: 48,
+    radius: 34,
+    reward: 100,
+    score: 250,
+    color: "#b65b42",
+    secondary: "#702b2b",
+    eye: "#fff1a1",
+    attack: 18
+  },
+
+  armored: {
+    name: "БРОНЬОВАНИЙ",
+    hp: 420,
+    speed: 32,
+    radius: 39,
+    reward: 200,
+    score: 500,
+    color: "#8795a5",
+    secondary: "#354451",
+    eye: "#ffe17b",
+    attack: 24
+  },
+
+  toxic: {
+    name: "ТОКСИЧНИЙ",
+    hp: 650,
+    speed: 44,
+    radius: 36,
+    reward: 400,
+    score: 800,
+    color: "#78b936",
+    secondary: "#315c23",
+    eye: "#d8ff68",
+    attack: 20
+  },
+
+  final: {
+    name: "ФІНАЛЬНИЙ БОС",
+    hp: 1200,
+    speed: 58,
+    radius: 44,
+    reward: 1000,
+    score: 1500,
+    color: "#6656bd",
+    secondary: "#24204d",
+    eye: "#ff4545",
+    attack: 28
+  }
+};
+
+function getBossType(currentWave) {
+  if (currentWave >= 200) return "final";
+  if (currentWave >= 100) return "toxic";
+  if (currentWave >= 50) return "armored";
+  if (currentWave >= 25) return "mutant";
+
+  return "normal";
+}
+
+// =====================================
 // BOSS SPAWN
 // =====================================
 
@@ -420,22 +487,53 @@ function spawnBoss() {
   bossSpawnedForWave = true;
 
   const position = getSpawnPosition();
-  const bossHp = 18 + wave * 3;
+  const bossType = getBossType(wave);
+  const special = bossType !== "normal";
+
+  let bossHp;
+  let bossSpeed;
+  let bossRadius;
+  let bossName;
+
+  if (special) {
+    const config = bossTypes[bossType];
+
+    bossHp = config.hp + Math.max(0, wave - (
+      bossType === "final" ? 200 :
+      bossType === "toxic" ? 100 :
+      bossType === "armored" ? 50 : 25
+    )) * 8;
+
+    bossSpeed = config.speed;
+    bossRadius = config.radius;
+    bossName = config.name;
+  } else {
+    bossHp = 18 + wave * 3;
+    bossSpeed = 42 + wave * 1.5;
+    bossRadius = 29;
+    bossName = "ЗВИЧАЙНИЙ БОС";
+  }
 
   zombies.push({
     x: position.x,
     y: position.y,
-    radius: 29,
-    speed: 42 + wave * 1.5,
+    radius: bossRadius,
+    speed: bossSpeed,
     hp: bossHp,
     maxHp: bossHp,
     attackTimer: 0,
+    shotTimer: 2,
     phase: 0,
     isBoss: true,
-    type: "boss"
+    type: "boss",
+    bossType,
+    bossName
   });
 
-  waveBannerText = "⚠ БОС НАБЛИЖАЄТЬСЯ!";
+  waveBannerText = special
+    ? `⚠ ${bossName}!`
+    : "⚠ БОС НАБЛИЖАЄТЬСЯ!";
+
   waveBannerTimer = 3.5;
 
   playSound(90, 0.7, "sawtooth", 0.07);
@@ -597,9 +695,11 @@ function shootEnemyProjectile(z) {
   enemyBullets.push({
     x: z.x,
     y: z.y,
-    vx: Math.cos(angle) * 190,
-    vy: Math.sin(angle) * 190,
-    life: 2.5
+    vx: Math.cos(angle) * (z.isBoss ? 230 : 190),
+    vy: Math.sin(angle) * (z.isBoss ? 230 : 190),
+    life: 2.5,
+    damage: z.isBoss ? 15 : 10,
+    bossShot: !!z.isBoss
   });
 
   playSound(260, 0.08, "triangle", 0.025);
@@ -651,8 +751,12 @@ function update(dt) {
 
     z.phase += dt * (z.isBoss ? 2.5 : 5);
 
-    if (z.type === "ranged") {
-      if (distance > 145) {
+    // Токсичний і фінальний боси можуть стріляти здалеку.
+    const bossShooter = z.isBoss &&
+      (z.bossType === "toxic" || z.bossType === "final");
+
+    if (z.type === "ranged" || bossShooter) {
+      if (distance > (bossShooter ? 190 : 145)) {
         z.x += (dx / distance) * z.speed * dt;
         z.y += (dy / distance) * z.speed * dt;
       } else if (distance < 110) {
@@ -662,20 +766,26 @@ function update(dt) {
 
       z.shotTimer -= dt;
 
-      if (z.shotTimer <= 0 && distance < 420) {
+      if (z.shotTimer <= 0 && distance < 480) {
         shootEnemyProjectile(z);
-        z.shotTimer = 2.2;
+        z.shotTimer = bossShooter
+          ? (z.bossType === "final" ? 1.15 : 1.7)
+          : 2.2;
       }
     } else if (distance > player.radius + z.radius - 3) {
       z.x += (dx / distance) * z.speed * dt;
       z.y += (dy / distance) * z.speed * dt;
     }
 
-    if (distance <= player.radius + z.radius - 3 && z.type !== "ranged") {
+    if (distance <= player.radius + z.radius - 3) {
       z.attackTimer -= dt;
 
       if (z.attackTimer <= 0) {
-        const damage = z.isBoss ? 18 : 8;
+        let damage = z.isBoss ? 18 : 8;
+
+        if (z.isBoss && bossTypes[z.bossType]) {
+          damage = bossTypes[z.bossType].attack;
+        }
 
         player.hp -= damage;
         z.attackTimer = z.isBoss ? 0.9 : 0.7;
@@ -707,7 +817,7 @@ function update(dt) {
 
     if (distance < player.radius + 6 && b.life > 0) {
       b.life = 0;
-      player.hp -= 10;
+      player.hp -= b.damage || 10;
 
       playSound(85, 0.2, "sawtooth", 0.04);
       updateHUD();
@@ -748,13 +858,22 @@ function update(dt) {
           kills++;
 
           if (z.isBoss) {
-            roundCoins += 50;
-            score += 100;
+            const config = bossTypes[z.bossType];
 
-            waveBannerText = "БОС ПЕРЕМОЖЕНИЙ!";
+            if (config) {
+              roundCoins += config.reward;
+              score += config.score;
+
+              waveBannerText = `${config.name} ПЕРЕМОЖЕНИЙ!`;
+            } else {
+              roundCoins += 50;
+              score += 100;
+              waveBannerText = "БОС ПЕРЕМОЖЕНИЙ!";
+            }
+
             waveBannerTimer = 2.5;
-
             playSound(750, 0.5, "sine", 0.07);
+
           } else if (z.type === "armored") {
             roundCoins += 10;
             score += 20;
@@ -1057,65 +1176,131 @@ function drawBoss(z) {
   ctx.save();
   ctx.translate(z.x, z.y);
 
+  const config = bossTypes[z.bossType];
   const wobble = Math.sin(z.phase) * 3;
+
+  const mainColor = config ? config.color : "#d46a4c";
+  const darkColor = config ? config.secondary : "#702b2b";
+  const eyeColor = config ? config.eye : "#fff1a1";
 
   ctx.fillStyle = "rgba(0,0,0,0.45)";
   ctx.beginPath();
-  ctx.ellipse(3, 12, 34, 17, 0, 0, Math.PI * 2);
+  ctx.ellipse(3, 12, z.radius + 5, 17, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  ctx.strokeStyle = "#713b35";
-  ctx.lineWidth = 12;
+  // Руки
+  ctx.strokeStyle = darkColor;
+  ctx.lineWidth = z.bossType === "final" ? 15 : 12;
   ctx.lineCap = "round";
 
   ctx.beginPath();
   ctx.moveTo(-15, -5);
-  ctx.lineTo(-32, 12 + wobble);
+  ctx.lineTo(-z.radius - 3, 12 + wobble);
   ctx.moveTo(15, -5);
-  ctx.lineTo(32, 12 - wobble);
+  ctx.lineTo(z.radius + 3, 12 - wobble);
   ctx.stroke();
 
-  const gradient = ctx.createRadialGradient(-10, -10, 3, 0, 0, 35);
-  gradient.addColorStop(0, "#d46a4c");
-  gradient.addColorStop(1, "#702b2b");
+  // Тіло
+  const gradient = ctx.createRadialGradient(
+    -10, -10, 3, 0, 0, z.radius + 5
+  );
+
+  gradient.addColorStop(0, mainColor);
+  gradient.addColorStop(1, darkColor);
 
   ctx.fillStyle = gradient;
   ctx.beginPath();
-  ctx.ellipse(0, 3, 25, 30, 0, 0, Math.PI * 2);
+  ctx.ellipse(
+    0, 3,
+    z.radius * 0.85,
+    z.radius,
+    0, 0, Math.PI * 2
+  );
   ctx.fill();
 
-  ctx.fillStyle = "#a94c3e";
+  // Броня броньованого боса
+  if (z.bossType === "armored") {
+    ctx.strokeStyle = "#d4e0ed";
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.arc(0, 3, z.radius - 5, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.fillStyle = "#b9c8d6";
+    ctx.fillRect(-z.radius * 0.65, -5, z.radius * 1.3, 9);
+  }
+
+  // Токсичні енергетичні кільця
+  if (z.bossType === "toxic") {
+    ctx.strokeStyle = "rgba(190,255,75,0.75)";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(0, 0, z.radius + 7 + wobble, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  // Енергетичне кільце фінального боса
+  if (z.bossType === "final") {
+    ctx.strokeStyle = "rgba(120,105,255,0.85)";
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(0, 0, z.radius + 9 + wobble, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.fillStyle = "#ff4545";
+    ctx.fillRect(-z.radius * 0.6, 8, z.radius * 1.2, 5);
+  }
+
+  // Голова
+  ctx.fillStyle = mainColor;
   ctx.beginPath();
-  ctx.arc(0, -22, 20, 0, Math.PI * 2);
+  ctx.arc(0, -z.radius * 0.7, z.radius * 0.62, 0, Math.PI * 2);
   ctx.fill();
 
-  ctx.fillStyle = "#fff1a1";
+  // Очі
+  ctx.fillStyle = eyeColor;
   ctx.beginPath();
-  ctx.arc(-8, -24, 4, 0, Math.PI * 2);
-  ctx.arc(8, -24, 4, 0, Math.PI * 2);
+  ctx.arc(-8, -z.radius * 0.72, 4, 0, Math.PI * 2);
+  ctx.arc(8, -z.radius * 0.72, 4, 0, Math.PI * 2);
   ctx.fill();
 
-  ctx.fillStyle = "#ff2b19";
+  // Зіниці
+  ctx.fillStyle = "#211b1b";
   ctx.beginPath();
-  ctx.arc(-8, -24, 2, 0, Math.PI * 2);
-  ctx.arc(8, -24, 2, 0, Math.PI * 2);
+  ctx.arc(-8, -z.radius * 0.72, 2, 0, Math.PI * 2);
+  ctx.arc(8, -z.radius * 0.72, 2, 0, Math.PI * 2);
   ctx.fill();
 
-  ctx.fillStyle = "#351b1b";
-  ctx.fillRect(-8, -12, 16, 5);
+  // Рот
+  ctx.fillStyle = "#251414";
+  ctx.fillRect(-9, -z.radius * 0.35, 18, 5);
 
-  const barWidth = 58;
+  // Ім'я боса
+  ctx.textAlign = "center";
+  ctx.font = "bold 11px Arial";
+  ctx.fillStyle = "#ffffff";
+  ctx.shadowColor = "#000000";
+  ctx.shadowBlur = 5;
+  ctx.fillText(z.bossName || "БОС", 0, -z.radius - 17);
+
+  // Шкала здоров'я
+  const barWidth = z.radius * 2.5;
   const healthPercent = Math.max(0, z.hp / z.maxHp);
 
   ctx.fillStyle = "#260e0e";
-  ctx.fillRect(-barWidth / 2, -48, barWidth, 6);
+  ctx.fillRect(-barWidth / 2, -z.radius - 11, barWidth, 7);
 
-  ctx.fillStyle = "#ff3939";
-  ctx.fillRect(-barWidth / 2, -48, barWidth * healthPercent, 6);
+  ctx.fillStyle = config ? config.color : "#ff3939";
+  ctx.fillRect(
+    -barWidth / 2,
+    -z.radius - 11,
+    barWidth * healthPercent,
+    7
+  );
 
   ctx.strokeStyle = "#ffffff";
   ctx.lineWidth = 1;
-  ctx.strokeRect(-barWidth / 2, -48, barWidth, 6);
+  ctx.strokeRect(-barWidth / 2, -z.radius - 11, barWidth, 7);
 
   ctx.restore();
 }
@@ -1134,7 +1319,11 @@ function drawWaveAnnouncement() {
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
 
-  const isBossWarning = waveBannerText.includes("БОС");
+  const isBossWarning = waveBannerText.includes("БОС") ||
+    waveBannerText.includes("МУТАНТ") ||
+    waveBannerText.includes("БРОНЬОВАНИЙ") ||
+    waveBannerText.includes("ТОКСИЧНИЙ") ||
+    waveBannerText.includes("ПЕРЕМОЖЕНИЙ");
 
   ctx.font = "bold 25px Arial";
   ctx.fillStyle = isBossWarning ? "#ff5555" : "#ffca45";
@@ -1161,12 +1350,12 @@ function draw() {
   }
 
   for (const b of enemyBullets) {
-    ctx.fillStyle = "#c77dff";
-    ctx.shadowColor = "#b45cff";
+    ctx.fillStyle = b.bossShot ? "#aaff45" : "#c77dff";
+    ctx.shadowColor = b.bossShot ? "#aaff45" : "#b45cff";
     ctx.shadowBlur = 12;
 
     ctx.beginPath();
-    ctx.arc(b.x, b.y, 6, 0, Math.PI * 2);
+    ctx.arc(b.x, b.y, b.bossShot ? 8 : 6, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.shadowBlur = 0;
