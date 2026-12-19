@@ -17,7 +17,6 @@ const joystickKnob = document.getElementById("joystickKnob");
 let running = false;
 let soundEnabled = true;
 let audio = null;
-let scoreSubmitted = false;
 let coinsClaimed = false;
 
 let width = 0;
@@ -189,45 +188,6 @@ function playSound(frequency = 300, duration = 0.08, type = "square", volume = 0
 }
 
 // =====================================
-// ONLINE LEADERBOARD
-// =====================================
-
-async function saveScore() {
-  const status = document.getElementById("saveStatus");
-
-  if (scoreSubmitted) return;
-  scoreSubmitted = true;
-
-  const tg = getTelegram();
-
-  if (!tg || !tg.initData) {
-    if (status) status.textContent = "Відкрий гру через Telegram, щоб зберегти рекорд.";
-    return;
-  }
-
-  try {
-    const response = await fetch("/api/submit-score", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        initData: tg.initData,
-        score: Math.min(1000000, Math.max(0, Math.floor(score)))
-      })
-    });
-
-    const result = await response.json();
-
-    if (!response.ok || !result.success) {
-      throw new Error(result.error || "Save failed");
-    }
-
-  } catch (error) {
-    console.error("Score saving error:", error);
-    scoreSubmitted = false;
-  }
-}
-
-// =====================================
 // RESIZE
 // =====================================
 
@@ -261,7 +221,6 @@ function resetGame() {
   roundCoins = 0;
   wave = 1;
   score = 0;
-  scoreSubmitted = false;
   coinsClaimed = false;
 
   currentRunId = crypto.randomUUID();
@@ -751,7 +710,6 @@ function update(dt) {
 
     z.phase += dt * (z.isBoss ? 2.5 : 5);
 
-    // Токсичний і фінальний боси можуть стріляти здалеку.
     const bossShooter = z.isBoss &&
       (z.bossType === "toxic" || z.bossType === "final");
 
@@ -1188,7 +1146,6 @@ function drawBoss(z) {
   ctx.ellipse(3, 12, z.radius + 5, 17, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  // Руки
   ctx.strokeStyle = darkColor;
   ctx.lineWidth = z.bossType === "final" ? 15 : 12;
   ctx.lineCap = "round";
@@ -1200,7 +1157,6 @@ function drawBoss(z) {
   ctx.lineTo(z.radius + 3, 12 - wobble);
   ctx.stroke();
 
-  // Тіло
   const gradient = ctx.createRadialGradient(
     -10, -10, 3, 0, 0, z.radius + 5
   );
@@ -1218,7 +1174,6 @@ function drawBoss(z) {
   );
   ctx.fill();
 
-  // Броня броньованого боса
   if (z.bossType === "armored") {
     ctx.strokeStyle = "#d4e0ed";
     ctx.lineWidth = 5;
@@ -1230,7 +1185,6 @@ function drawBoss(z) {
     ctx.fillRect(-z.radius * 0.65, -5, z.radius * 1.3, 9);
   }
 
-  // Токсичні енергетичні кільця
   if (z.bossType === "toxic") {
     ctx.strokeStyle = "rgba(190,255,75,0.75)";
     ctx.lineWidth = 3;
@@ -1239,7 +1193,6 @@ function drawBoss(z) {
     ctx.stroke();
   }
 
-  // Енергетичне кільце фінального боса
   if (z.bossType === "final") {
     ctx.strokeStyle = "rgba(120,105,255,0.85)";
     ctx.lineWidth = 4;
@@ -1251,31 +1204,26 @@ function drawBoss(z) {
     ctx.fillRect(-z.radius * 0.6, 8, z.radius * 1.2, 5);
   }
 
-  // Голова
   ctx.fillStyle = mainColor;
   ctx.beginPath();
   ctx.arc(0, -z.radius * 0.7, z.radius * 0.62, 0, Math.PI * 2);
   ctx.fill();
 
-  // Очі
   ctx.fillStyle = eyeColor;
   ctx.beginPath();
   ctx.arc(-8, -z.radius * 0.72, 4, 0, Math.PI * 2);
   ctx.arc(8, -z.radius * 0.72, 4, 0, Math.PI * 2);
   ctx.fill();
 
-  // Зіниці
   ctx.fillStyle = "#211b1b";
   ctx.beginPath();
   ctx.arc(-8, -z.radius * 0.72, 2, 0, Math.PI * 2);
   ctx.arc(8, -z.radius * 0.72, 2, 0, Math.PI * 2);
   ctx.fill();
 
-  // Рот
   ctx.fillStyle = "#251414";
   ctx.fillRect(-9, -z.radius * 0.35, 18, 5);
 
-  // Ім'я боса
   ctx.textAlign = "center";
   ctx.font = "bold 11px Arial";
   ctx.fillStyle = "#ffffff";
@@ -1283,7 +1231,6 @@ function drawBoss(z) {
   ctx.shadowBlur = 5;
   ctx.fillText(z.bossName || "БОС", 0, -z.radius - 17);
 
-  // Шкала здоров'я
   const barWidth = z.radius * 2.5;
   const healthPercent = Math.max(0, z.hp / z.maxHp);
 
@@ -1441,7 +1388,7 @@ function endGame() {
 
   playSound(100, 0.4, "sawtooth", 0.05);
 
-  saveScore();
+  // ЄДИНИЙ ЗАПИТ: збереження рекорду, хвилі та нарахування монет
   claimCoins();
 }
 
