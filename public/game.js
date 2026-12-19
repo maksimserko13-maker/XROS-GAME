@@ -20,6 +20,42 @@ let audio = null;
 let coinsClaimed = false;
 
 // =====================================
+// CHARACTER SYSTEM
+// =====================================
+
+const characterStats = {
+  sokol: {
+    maxHp: 100,
+    speed: 190,
+    fireInterval: 0.23,
+    damage: 1
+  },
+  tin: {
+    maxHp: 100,
+    speed: 230,
+    fireInterval: 0.17,
+    damage: 1
+  },
+  titan: {
+    maxHp: 150,
+    speed: 175,
+    fireInterval: 0.23,
+    damage: 1
+  },
+  phantom: {
+    maxHp: 100,
+    speed: 190,
+    fireInterval: 0.23,
+    damage: 2
+  }
+};
+
+function getCurrentCharacterStats() {
+  const selected = window.xrosSelectedCharacter || "sokol";
+  return characterStats[selected] || characterStats.sokol;
+}
+
+// =====================================
 // BACKGROUND MUSIC — WAV TRACKS
 // =====================================
 
@@ -75,7 +111,6 @@ let bossSpawnedForWave = false;
 
 let currentRunId = null;
 
-// Лічильник убитих ворогів кожного типу
 function createRewardCounts() {
   return {
     normal: 0,
@@ -99,7 +134,9 @@ const player = {
   speed: 190,
   hp: 100,
   maxHp: 100,
-  angle: 0
+  angle: 0,
+  fireInterval: 0.23,
+  damage: 1
 };
 
 let zombies = [];
@@ -268,7 +305,6 @@ function playSound(
   } catch (error) {}
 }
 
-// Миттєво зупинити всю фонову музику
 function stopMusic() {
   if (musicTransitionTimer) {
     clearInterval(musicTransitionTimer);
@@ -284,7 +320,6 @@ function stopMusic() {
   }
 }
 
-// Плавне перемикання між музичними треками
 function setMusicMode(mode) {
   if (!soundEnabled) return;
 
@@ -360,7 +395,6 @@ function setMusicMode(mode) {
   }, interval);
 }
 
-// Розблокування аудіо після першого дотику на iPhone
 function unlockMenuMusic() {
   if (!soundEnabled) return;
 
@@ -417,9 +451,15 @@ function resetGame() {
 
   currentRunId = crypto.randomUUID();
 
+  const stats = getCurrentCharacterStats();
+
   player.x = width / 2;
   player.y = height / 2;
-  player.hp = 100;
+  player.maxHp = stats.maxHp;
+  player.hp = stats.maxHp;
+  player.speed = stats.speed;
+  player.fireInterval = stats.fireInterval;
+  player.damage = stats.damage;
   player.angle = 0;
 
   zombies = [];
@@ -447,7 +487,32 @@ function resetGame() {
 // START
 // =====================================
 
+function openCharactersPanel() {
+  const panel = document.getElementById("charactersPanel");
+
+  if (panel) {
+    panel.style.display = "flex";
+  }
+
+  if (typeof window.loadCharacters === "function") {
+    window.loadCharacters();
+  }
+}
+
 function startGame() {
+  if (window.xrosHasSelectedCharacter !== true) {
+    openCharactersPanel();
+
+    const message = document.getElementById("charactersMessage");
+
+    if (message) {
+      message.textContent =
+        "Спочатку придбай та обери персонажа!";
+    }
+
+    return;
+  }
+
   resetGame();
 
   menu.style.display = "none";
@@ -745,7 +810,8 @@ function shoot() {
     y: player.y + Math.sin(angle) * 17,
     vx: Math.cos(angle) * 520,
     vy: Math.sin(angle) * 520,
-    life: 1.2
+    life: 1.2,
+    damage: player.damage
   });
 
   playSound(180, 0.07, "square", 0.025);
@@ -965,7 +1031,7 @@ function update(dt) {
 
     if (shootTimer <= 0) {
       shoot();
-      shootTimer = 0.23;
+      shootTimer = player.fireInterval;
     }
   }
 
@@ -1083,7 +1149,7 @@ function update(dt) {
       const distance = Math.hypot(z.x - b.x, z.y - b.y);
 
       if (distance < z.radius + 5) {
-        z.hp -= 1;
+        z.hp -= b.damage || 1;
         b.life = 0;
 
         playSound(420, 0.05, "triangle", 0.025);
@@ -1112,7 +1178,6 @@ function update(dt) {
 
   zombies = zombies.filter(z => z.hp > 0);
 
-  // Якщо босів більше немає — повертаємо звичайну музику
   const bossIsAlive = zombies.some(z => z.isBoss);
 
   if (!bossIsAlive && musicMode === "boss") {
@@ -1186,6 +1251,37 @@ function drawBackground() {
 // =====================================
 
 function drawPlayer() {
+  const selected = window.xrosSelectedCharacter || "sokol";
+
+  const appearance = {
+    sokol: {
+      bodyStart: "#63b6a0",
+      bodyEnd: "#24665b",
+      clothes: "#263b35",
+      accent: "#b17b3d"
+    },
+    tin: {
+      bodyStart: "#8c9bb5",
+      bodyEnd: "#343d59",
+      clothes: "#20283b",
+      accent: "#54d9e8"
+    },
+    titan: {
+      bodyStart: "#c29a54",
+      bodyEnd: "#66502c",
+      clothes: "#39352b",
+      accent: "#d8c28c"
+    },
+    phantom: {
+      bodyStart: "#b38aff",
+      bodyEnd: "#51328c",
+      clothes: "#292039",
+      accent: "#e5d5ff"
+    }
+  };
+
+  const look = appearance[selected] || appearance.sokol;
+
   ctx.save();
   ctx.translate(player.x, player.y);
   ctx.rotate(player.angle);
@@ -1195,20 +1291,20 @@ function drawPlayer() {
   ctx.ellipse(2, 7, 17, 12, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  ctx.fillStyle = "#263b35";
+  ctx.fillStyle = look.clothes;
   ctx.fillRect(-10, -5, 8, 17);
   ctx.fillRect(3, -5, 8, 17);
 
   const bodyGradient = ctx.createLinearGradient(-12, -12, 12, 12);
-  bodyGradient.addColorStop(0, "#63b6a0");
-  bodyGradient.addColorStop(1, "#24665b");
+  bodyGradient.addColorStop(0, look.bodyStart);
+  bodyGradient.addColorStop(1, look.bodyEnd);
 
   ctx.fillStyle = bodyGradient;
   ctx.beginPath();
   ctx.roundRect(-12, -13, 24, 25, 7);
   ctx.fill();
 
-  ctx.fillStyle = "#b17b3d";
+  ctx.fillStyle = look.accent;
   ctx.fillRect(-15, -8, 5, 15);
 
   ctx.fillStyle = "#e5b58b";
@@ -1216,7 +1312,7 @@ function drawPlayer() {
   ctx.arc(0, -13, 8, 0, Math.PI * 2);
   ctx.fill();
 
-  ctx.fillStyle = "#302a24";
+  ctx.fillStyle = selected === "phantom" ? "#ddd5f7" : "#302a24";
   ctx.beginPath();
   ctx.arc(-1, -16, 8, Math.PI, Math.PI * 2);
   ctx.fill();
@@ -1616,7 +1712,7 @@ function updateHUD() {
   }
 
   hud.innerHTML = `
-    <span>❤️ ${Math.max(0, player.hp)}%</span>
+    <span>❤️ ${Math.max(0, player.hp)}/${player.maxHp}</span>
     <span>🪙 ${coins}</span>
     <span>☠️ ${kills}</span>
     <span>🌊 ${wave}</span>
@@ -1642,7 +1738,6 @@ function endGame() {
 
   setMusicMode("defeat");
 
-  // ЄДИНИЙ ЗАПИТ: збереження рекорду, хвилі та нарахування монет
   claimCoins();
 }
 
