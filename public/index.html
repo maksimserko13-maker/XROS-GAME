@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="uk">
 <head>
@@ -54,6 +55,148 @@
       box-shadow: 0 0 22px #ff2525bb;
     }
 
+    /* КНОПКА ПЕРСОНАЖІ */
+    #charactersButton {
+      width: 220px;
+      max-width: 75%;
+      height: 48px;
+      margin-top: 15px;
+      border: 2px solid #ff8a24;
+      border-radius: 12px;
+      background: linear-gradient(145deg, #51250e, #1b1010);
+      color: #ffd2a0;
+      font-family: 'Orbitron', sans-serif;
+      font-size: 13px;
+      font-weight: 900;
+      letter-spacing: 1.5px;
+      box-shadow: 0 0 14px #ff741e66, inset 0 0 12px #ff741e22;
+    }
+
+    #charactersButton:active {
+      background: linear-gradient(145deg, #803b12, #32130b);
+      box-shadow: 0 0 25px #ff741eaa;
+    }
+
+    /* ПАНЕЛЬ ПЕРСОНАЖІВ */
+    #charactersPanel {
+      display: none;
+      position: absolute;
+      inset: 0;
+      z-index: 40;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      padding: 25px 16px;
+      overflow-y: auto;
+      background:
+        linear-gradient(180deg, #080b12f5, #151017f5);
+    }
+
+    #charactersPanel h2 {
+      margin-top: 10px;
+      color: #ffd2a0 !important;
+      text-shadow: 0 0 12px #ff741e88;
+    }
+
+    #charactersDescription {
+      color: #aaa;
+      font-size: 11px;
+      text-align: center;
+      letter-spacing: 1px;
+    }
+
+    #charactersBalance {
+      color: #ffd34e;
+      font-family: 'Orbitron', sans-serif;
+      font-size: 14px;
+      font-weight: bold;
+    }
+
+    #charactersList {
+      width: 100%;
+      max-width: 380px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .character-card {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      min-height: 105px;
+      padding: 13px;
+      border: 1px solid #ff702e88;
+      border-radius: 13px;
+      background: linear-gradient(135deg, #24202a, #11151d);
+      box-shadow: 0 0 12px #ff541522;
+    }
+
+    .character-portrait {
+      width: 76px;
+      height: 76px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 10px;
+      background: linear-gradient(145deg, #493025, #14151d);
+      border: 1px solid #ff8a2466;
+      font-size: 38px;
+    }
+
+    .character-info {
+      flex: 1;
+      min-width: 0;
+      text-align: left;
+    }
+
+    .character-info h3 {
+      color: #ffd2a0;
+      font-family: 'Orbitron', sans-serif;
+      font-size: 13px;
+      margin-bottom: 6px;
+    }
+
+    .character-info p {
+      color: #bbb;
+      font-size: 10px;
+      line-height: 1.5;
+    }
+
+    .character-price {
+      color: #ffd34e !important;
+      margin-top: 5px;
+      font-weight: bold;
+    }
+
+    .character-action {
+      min-width: 88px;
+      padding: 9px 7px;
+      border: 1px solid #ff702e;
+      border-radius: 8px;
+      background: linear-gradient(145deg, #61250f, #241016);
+      color: white;
+      font-size: 10px;
+      font-weight: bold;
+    }
+
+    .character-action:disabled {
+      opacity: 0.65;
+    }
+
+    #charactersMessage {
+      min-height: 18px;
+      color: #ffb52e;
+      font-size: 11px;
+      text-align: center;
+    }
+
+    #charactersPanel .closePanel {
+      flex-shrink: 0;
+      margin: 5px 0 15px;
+    }
+
     /* ЕКРАН ЗАВАНТАЖЕННЯ */
     #loadingScreen {
       position: absolute;
@@ -94,7 +237,6 @@
       pointer-events: none;
     }
 
-    /* ЛОГОТИП НА ЕКРАНІ ЗАВАНТАЖЕННЯ */
     .loading-logo {
       position: absolute;
       top: calc(env(safe-area-inset-top, 0px) + 18px);
@@ -257,7 +399,7 @@
 
 <script>
   document.addEventListener("touchmove", function(event) {
-    if (!event.target.closest("#leaderboardList, #mapPanel")) {
+    if (!event.target.closest("#leaderboardList, #mapPanel, #charactersPanel")) {
       event.preventDefault();
     }
   }, { passive: false });
@@ -299,6 +441,8 @@
     <h3>ZOMBIE SURVIVAL</h3>
 
     <button id="start">ГРАТИ</button>
+
+    <button id="charactersButton">ПЕРСОНАЖІ</button>
 
     <div id="bottomMenu" style="position:absolute;bottom:25px;left:0;width:100%;display:flex;justify-content:space-evenly;align-items:center;">
 
@@ -352,6 +496,70 @@
       <p>Виживи якомога довше!</p>
       <button class="closePanel">НАЗАД</button>
     </div>
+
+    <!-- ПАНЕЛЬ ВИБОРУ ПЕРСОНАЖІВ -->
+    <div id="charactersPanel" class="popup-panel">
+      <h2>ПЕРСОНАЖІ</h2>
+
+      <p id="charactersDescription">
+        ОБЕРИ СВОГО БІЙЦЯ ТА ВИЖИВАЙ
+      </p>
+
+      <div id="charactersBalance">
+        <span id="charactersCoins">МОНЕТИ: —</span> 🪙
+      </div>
+
+      <div id="charactersList">
+
+        <div class="character-card">
+          <div class="character-portrait">🪖</div>
+          <div class="character-info">
+            <h3>СОКІЛ</h3>
+            <p>Збалансований боєць. Стандартні характеристики.</p>
+            <p class="character-price">500 🪙</p>
+          </div>
+          <button class="character-action" disabled>ЗАВАНТАЖЕННЯ</button>
+        </div>
+
+        <div class="character-card">
+          <div class="character-portrait">🥷</div>
+          <div class="character-info">
+            <h3>ТІНЬ</h3>
+            <p>Швидше пересування та перезаряджання.</p>
+            <p class="character-price">1 000 🪙</p>
+          </div>
+          <button class="character-action" disabled>ЗАВАНТАЖЕННЯ</button>
+        </div>
+
+        <div class="character-card">
+          <div class="character-portrait">🛡️</div>
+          <div class="character-info">
+            <h3>ТИТАН</h3>
+            <p>Підвищений запас здоров'я.</p>
+            <p class="character-price">2 000 🪙</p>
+          </div>
+          <button class="character-action" disabled>ЗАВАНТАЖЕННЯ</button>
+        </div>
+
+        <div class="character-card">
+          <div class="character-portrait">👻</div>
+          <div class="character-info">
+            <h3>ФАНТОМ</h3>
+            <p>Елітний боєць із підвищеною шкодою.</p>
+            <p class="character-price">100 ⭐ Telegram Stars</p>
+          </div>
+          <button class="character-action" disabled>ЗАВАНТАЖЕННЯ</button>
+        </div>
+
+      </div>
+
+      <p id="charactersMessage">
+        Завантаження персонажів...
+      </p>
+
+      <button class="closePanel">НАЗАД</button>
+    </div>
+
   </div>
 
   <canvas id="gameCanvas"></canvas>
@@ -379,7 +587,12 @@
     tg.expand();
   }
 
-  const panels = ["settingsPanel", "recordsPanel", "aboutPanel"];
+  const panels = [
+    "settingsPanel",
+    "recordsPanel",
+    "aboutPanel",
+    "charactersPanel"
+  ];
 
   function closePanels() {
     panels.forEach(id => {
@@ -441,6 +654,14 @@
 
   document.getElementById("aboutButton").onclick =
     () => openPanel("aboutPanel");
+
+  document.getElementById("charactersButton").onclick = () => {
+    openPanel("charactersPanel");
+
+    if (typeof window.loadCharacters === "function") {
+      window.loadCharacters();
+    }
+  };
 
   document.querySelectorAll(".closePanel").forEach(button => {
     button.onclick = closePanels;
