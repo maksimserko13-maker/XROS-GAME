@@ -39,6 +39,23 @@ let bossSpawnedForWave = false;
 
 let currentRunId = null;
 
+// Лічильник убитих ворогів кожного типу
+function createRewardCounts() {
+  return {
+    normal: 0,
+    fast: 0,
+    armored: 0,
+    ranged: 0,
+    normalBoss: 0,
+    mutant: 0,
+    armoredBoss: 0,
+    toxic: 0,
+    finalBoss: 0
+  };
+}
+
+let rewardCounts = createRewardCounts();
+
 const player = {
   x: 0,
   y: 0,
@@ -123,7 +140,8 @@ async function claimCoins() {
         initData: tg.initData,
         runId: currentRunId,
         score: Math.min(1000000, Math.max(0, Math.floor(score))),
-        wave: Math.max(1, Math.floor(wave))
+        wave: Math.max(1, Math.floor(wave)),
+        rewards: { ...rewardCounts }
       })
     });
 
@@ -222,6 +240,8 @@ function resetGame() {
   wave = 1;
   score = 0;
   coinsClaimed = false;
+
+  rewardCounts = createRewardCounts();
 
   currentRunId = crypto.randomUUID();
 
@@ -379,7 +399,7 @@ const bossTypes = {
     hp: 180,
     speed: 48,
     radius: 34,
-    reward: 100,
+    reward: 50,
     score: 250,
     color: "#b65b42",
     secondary: "#702b2b",
@@ -392,7 +412,7 @@ const bossTypes = {
     hp: 420,
     speed: 32,
     radius: 39,
-    reward: 200,
+    reward: 100,
     score: 500,
     color: "#8795a5",
     secondary: "#354451",
@@ -405,7 +425,7 @@ const bossTypes = {
     hp: 650,
     speed: 44,
     radius: 36,
-    reward: 400,
+    reward: 200,
     score: 800,
     color: "#78b936",
     secondary: "#315c23",
@@ -418,7 +438,7 @@ const bossTypes = {
     hp: 1200,
     speed: 58,
     radius: 44,
-    reward: 1000,
+    reward: 500,
     score: 1500,
     color: "#6656bd",
     secondary: "#24204d",
@@ -665,6 +685,61 @@ function shootEnemyProjectile(z) {
 }
 
 // =====================================
+// REGISTER KILL REWARD
+// =====================================
+
+function registerKillReward(z) {
+  if (z.isBoss) {
+    if (z.bossType === "mutant") {
+      rewardCounts.mutant++;
+    } else if (z.bossType === "armored") {
+      rewardCounts.armoredBoss++;
+    } else if (z.bossType === "toxic") {
+      rewardCounts.toxic++;
+    } else if (z.bossType === "final") {
+      rewardCounts.finalBoss++;
+    } else {
+      rewardCounts.normalBoss++;
+    }
+
+    if (z.bossType === "normal") {
+      roundCoins += 25;
+      score += 100;
+      waveBannerText = "БОС ПЕРЕМОЖЕНИЙ!";
+    } else {
+      const config = bossTypes[z.bossType];
+
+      roundCoins += config.reward;
+      score += config.score;
+      waveBannerText = `${config.name} ПЕРЕМОЖЕНИЙ!`;
+    }
+
+    waveBannerTimer = 2.5;
+    playSound(750, 0.5, "sine", 0.07);
+
+    return;
+  }
+
+  if (z.type === "armored") {
+    rewardCounts.armored++;
+    roundCoins += 5;
+    score += 20;
+  } else if (z.type === "fast") {
+    rewardCounts.fast++;
+    roundCoins += 3;
+    score += 15;
+  } else if (z.type === "ranged") {
+    rewardCounts.ranged++;
+    roundCoins += 6;
+    score += 25;
+  } else {
+    rewardCounts.normal++;
+    roundCoins += 2;
+    score += 10;
+  }
+}
+
+// =====================================
 // UPDATE
 // =====================================
 
@@ -815,36 +890,7 @@ function update(dt) {
         if (z.hp <= 0) {
           kills++;
 
-          if (z.isBoss) {
-            const config = bossTypes[z.bossType];
-
-            if (config) {
-              roundCoins += config.reward;
-              score += config.score;
-
-              waveBannerText = `${config.name} ПЕРЕМОЖЕНИЙ!`;
-            } else {
-              roundCoins += 50;
-              score += 100;
-              waveBannerText = "БОС ПЕРЕМОЖЕНИЙ!";
-            }
-
-            waveBannerTimer = 2.5;
-            playSound(750, 0.5, "sine", 0.07);
-
-          } else if (z.type === "armored") {
-            roundCoins += 10;
-            score += 20;
-          } else if (z.type === "fast") {
-            roundCoins += 7;
-            score += 15;
-          } else if (z.type === "ranged") {
-            roundCoins += 12;
-            score += 25;
-          } else {
-            roundCoins += 5;
-            score += 10;
-          }
+          registerKillReward(z);
 
           createParticles(z.x, z.y);
           updateHUD();
