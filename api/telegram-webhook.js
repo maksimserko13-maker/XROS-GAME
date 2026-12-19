@@ -3,9 +3,21 @@ const crypto = require("crypto");
 const { createClient } = require("@supabase/supabase-js");
 
 const PRODUCTS = {
-  elite_skin: 100,
-  weapon_skin: 75,
-  fire_effect: 50
+  elite_skin: {
+    title: "Елітний скін",
+    description: "Ексклюзивний скін XROS GAMES",
+    price: 100
+  },
+  weapon_skin: {
+    title: "Ексклюзивна зброя",
+    description: "Особливий вигляд зброї",
+    price: 75
+  },
+  fire_effect: {
+    title: "Вогняна аура",
+    description: "Ексклюзивний ефект персонажа",
+    price: 50
+  }
 };
 
 const GAME_URL = "https://xros-game.vercel.app";
@@ -20,6 +32,19 @@ function verifyWebhookSecret(req) {
   const b = Buffer.from(received);
 
   return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+
+function getSupabase() {
+  return createClient(
+    process.env.SUPABASE_URL,
+    process.env.SUPABASE_SERVICE_ROLE_KEY,
+    {
+      auth: {
+        persistSession: false,
+        autoRefreshToken: false
+      }
+    }
+  );
 }
 
 async function telegram(method, body) {
@@ -62,6 +87,14 @@ const MAIN_MENU = {
   is_persistent: true
 };
 
+const SHOP_MENU = {
+  inline_keyboard: [
+    [{ text: "🧥 Elite Skin — 100 ⭐", callback_data: "buy:elite_skin" }],
+    [{ text: "🔫 Weapon Skin — 75 ⭐", callback_data: "buy:weapon_skin" }],
+    [{ text: "🔥 Fire Effect — 50 ⭐", callback_data: "buy:fire_effect" }]
+  ]
+};
+
 module.exports = async (req, res) => {
   if (req.method !== "POST") {
     return res.status(405).send("Method not allowed");
@@ -74,6 +107,86 @@ module.exports = async (req, res) => {
   try {
     const update = req.body || {};
 
+    // Натискання кнопки покупки.
+    if (update.callback_query) {
+      const query = update.callback_query;
+      const chatId = query.message?.chat?.id;
+      const telegramId = String(query.from.id);
+      const itemId = String(query.data || "").replace("buy:", "");
+      const product = PRODUCTS[itemId];
+
+      await telegram("answerCallbackQuery", {
+        callback_query_id: query.id,
+        text: product ? "Створюємо рахунок..." : "Невідомий товар."
+      });
+
+      if (!product || !chatId || !query.data?.startsWith("buy:")) {
+        return res.status(200).json({ ok: true });
+      }
+
+      const supabase = getSupabase();
+
+      const payload = [
+        "xros",
+        telegramId,
+        itemId,
+        crypto.randomUUID()
+      ].join(":");
+
+      const { error: insertError } = await supabase
+        .from("star_orders")
+        .insert({
+          payload,
+          telegram_id: telegramId,
+          item_id: itemId,
+          amount: product.price,
+          currency: "XTR",
+          status: "pending"
+        });
+
+      if (insertError) {
+        console.error("Order insert error:", insertError.message);
+
+        await sendMessage(
+          chatId,
+          "❌ Не вдалося створити замовлення. Спробуй пізніше."
+        );
+
+        return res.status(200).json({ ok: true });
+      }
+
+      try {
+        await telegram("sendInvoice", {
+          chat_id: chatId,
+          title: product.title,
+          description: product.description,
+          payload,
+          currency: "XTR",
+          prices: [
+            {
+              label: product.title,
+              amount: product.price
+            }
+          ]
+        });
+      } catch (invoiceError) {
+        console.error("Invoice error:", invoiceError.message);
+
+        await supabase
+          .from("star_orders")
+          .update({ status: "failed" })
+          .eq("payload", payload)
+          .eq("status", "pending");
+
+        await sendMessage(
+          chatId,
+          "❌ Не вдалося створити рахунок. Спробуй пізніше."
+        );
+      }
+
+      return res.status(200).json({ ok: true });
+    }
+
     // Перевірка платежу Telegram Stars.
     if (update.pre_checkout_query) {
       const query = update.pre_checkout_query;
@@ -81,20 +194,17 @@ module.exports = async (req, res) => {
 
       const telegramId = parts[1];
       const itemId = parts[2];
-      const price = PRODUCTS[itemId];
+      const product = PRODUCTS[itemId];
 
       let valid = Boolean(
+        parts[0] === "xros" &&
         telegramId &&
-        itemId &&
-        price &&
+        product &&
         String(query.from.id) === telegramId
       );
 
       if (valid) {
-        const supabase = createClient(
-          process.env.SUPABASE_URL,
-          process.env.SUPABASE_SERVICE_ROLE_KEY
-        );
+        const supabase = getSupabase();
 
         const { data, error } = await supabase
           .from("star_orders")
@@ -107,7 +217,7 @@ module.exports = async (req, res) => {
           data &&
           data.telegram_id === telegramId &&
           data.item_id === itemId &&
-          Number(data.amount) === Number(price) &&
+          Number(data.amount) === product.price &&
           data.currency === "XTR" &&
           data.status === "pending"
         );
@@ -132,22 +242,20 @@ module.exports = async (req, res) => {
 
       const payloadUserId = parts[1];
       const itemId = parts[2];
-      const price = PRODUCTS[itemId];
+      const product = PRODUCTS[itemId];
 
       if (
+        parts[0] !== "xros" ||
         payment.currency !== "XTR" ||
-        !price ||
-        Number(payment.total_amount) !== price ||
+        !product ||
+        Number(payment.total_amount) !== product.price ||
         payloadUserId !== telegramId ||
         !payment.telegram_payment_charge_id
       ) {
         return res.status(400).send("Invalid payment");
       }
 
-      const supabase = createClient(
-        process.env.SUPABASE_URL,
-        process.env.SUPABASE_SERVICE_ROLE_KEY
-      );
+      const supabase = getSupabase();
 
       const { data: order, error: orderError } = await supabase
         .from("star_orders")
@@ -162,7 +270,7 @@ module.exports = async (req, res) => {
       if (
         order.telegram_id !== telegramId ||
         order.item_id !== itemId ||
-        Number(order.amount) !== price ||
+        Number(order.amount) !== product.price ||
         order.currency !== "XTR"
       ) {
         return res.status(400).send("Order mismatch");
@@ -183,10 +291,18 @@ module.exports = async (req, res) => {
         return res.status(500).send("Grant failed");
       }
 
+      await sendMessage(
+        update.message.chat.id,
+        "✅ ОПЛАТА УСПІШНА!\n\n" +
+        "🎁 Товар: " + product.title + "\n" +
+        "⭐ Сплачено: " + product.price + " Stars\n\n" +
+        "Дякуємо за підтримку XROS GAMES!"
+      );
+
       return res.status(200).json({ ok: true });
     }
 
-    // Обробка повідомлень і меню.
+    // Команди та меню.
     if (update.message?.text) {
       const chatId = update.message.chat.id;
       const message = update.message.text.trim();
@@ -200,17 +316,13 @@ module.exports = async (req, res) => {
       } else if (message === "🛒 Магазин") {
         await sendMessage(
           chatId,
-          "🛒 МАГАЗИН XROS GAMES\n\nВідкрий гру, щоб переглянути доступні предмети та покупки.",
-          {
-            inline_keyboard: [[
-              { text: "🎮 Відкрити гру", web_app: { url: GAME_URL } }
-            ]]
-          }
+          "🛒 МАГАЗИН XROS GAMES\n\nОбирай товар для покупки за Telegram Stars ⭐",
+          SHOP_MENU
         );
       } else if (message === "💰 Баланс") {
         await sendMessage(
           chatId,
-          "💰 Щоб переглянути свій баланс монет, відкрий гру.",
+          "💰 Щоб переглянути баланс монет, відкрий гру.",
           {
             inline_keyboard: [[
               { text: "🎮 Відкрити гру", web_app: { url: GAME_URL } }
@@ -220,7 +332,7 @@ module.exports = async (req, res) => {
       } else if (message === "🏆 Рейтинг") {
         await sendMessage(
           chatId,
-          "🏆 РЕЙТИНГ ГРАВЦІВ\n\nТаблицю рекордів можна буде переглянути у грі.",
+          "🏆 РЕЙТИНГ ГРАВЦІВ\n\nТаблиця рекордів доступна у грі.",
           {
             inline_keyboard: [[
               { text: "🎮 Відкрити гру", web_app: { url: GAME_URL } }
