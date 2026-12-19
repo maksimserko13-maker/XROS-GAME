@@ -112,6 +112,16 @@ function getCharacterStats() {
   return stats[id] || stats.sokol;
 }
 
+function getSelectedCharacter() {
+  const id = window.xrosSelectedCharacter;
+
+  if (id === "tin" || id === "titan" || id === "phantom") {
+    return id;
+  }
+
+  return "sokol";
+}
+
 // Лічильник убитих ворогів кожного типу
 function createRewardCounts() {
   return {
@@ -493,25 +503,17 @@ function resetGame() {
 // =====================================
 
 function startGame() {
-  // Перевіряємо, чи є придбаний та обраний персонаж
+  // СОКІЛ — безкоштовний стартовий персонаж.
+  // Якщо персонажа ще не обрано, дозволяємо почати гру з ним.
   if (window.xrosHasSelectedCharacter !== true) {
-    const panel = document.getElementById("charactersPanel");
+    window.xrosSelectedCharacter = "sokol";
+    window.xrosHasSelectedCharacter = true;
 
-    if (panel) {
-      document.querySelectorAll(".panel").forEach(p => {
-        p.style.display = "none";
-      });
-
-      panel.style.display = "block";
+    try {
+      localStorage.setItem("xros_selected_character", "sokol");
+    } catch (error) {
+      console.warn("Could not save default character:", error);
     }
-
-    const msg = document.getElementById("charactersMessage");
-
-    if (msg) {
-      msg.textContent = "Спочатку придбай та обери персонажа.";
-    }
-
-    return;
   }
 
   resetGame();
@@ -1249,49 +1251,305 @@ function drawBackground() {
 }
 
 // =====================================
-// DRAW PLAYER
+// DRAW PLAYER — FOUR CHARACTERS
 // =====================================
 
 function drawPlayer() {
+  const character = getSelectedCharacter();
+
   ctx.save();
   ctx.translate(player.x, player.y);
   ctx.rotate(player.angle);
 
-  ctx.fillStyle = "rgba(0,0,0,0.3)";
+  // Тінь під персонажем
+  ctx.fillStyle = "rgba(0,0,0,0.38)";
   ctx.beginPath();
-  ctx.ellipse(2, 7, 17, 12, 0, 0, Math.PI * 2);
+  ctx.ellipse(2, 8, 19, 13, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  ctx.fillStyle = "#263b35";
-  ctx.fillRect(-10, -5, 8, 17);
-  ctx.fillRect(3, -5, 8, 17);
+  // =====================================
+  // СОКІЛ — БАЗОВИЙ ВІЙСЬКОВИЙ
+  // =====================================
 
-  const bodyGradient = ctx.createLinearGradient(-12, -12, 12, 12);
-  bodyGradient.addColorStop(0, "#63b6a0");
-  bodyGradient.addColorStop(1, "#24665b");
+  if (character === "sokol") {
+    // Ноги
+    ctx.fillStyle = "#263b35";
+    ctx.fillRect(-10, -3, 8, 17);
+    ctx.fillRect(3, -3, 8, 17);
 
-  ctx.fillStyle = bodyGradient;
-  ctx.beginPath();
-  ctx.roundRect(-12, -13, 24, 25, 7);
-  ctx.fill();
+    // Черевики
+    ctx.fillStyle = "#151d1a";
+    ctx.fillRect(-11, 10, 9, 5);
+    ctx.fillRect(3, 10, 9, 5);
 
-  ctx.fillStyle = "#b17b3d";
-  ctx.fillRect(-15, -8, 5, 15);
+    // Руки
+    ctx.fillStyle = "#b17b3d";
+    ctx.fillRect(-16, -7, 5, 15);
+    ctx.fillRect(11, -7, 5, 15);
 
-  ctx.fillStyle = "#e5b58b";
-  ctx.beginPath();
-  ctx.arc(0, -13, 8, 0, Math.PI * 2);
-  ctx.fill();
+    // Корпус
+    const body = ctx.createLinearGradient(-12, -12, 12, 12);
+    body.addColorStop(0, "#75b89b");
+    body.addColorStop(1, "#245b49");
 
-  ctx.fillStyle = "#302a24";
-  ctx.beginPath();
-  ctx.arc(-1, -16, 8, Math.PI, Math.PI * 2);
-  ctx.fill();
+    ctx.fillStyle = body;
+    ctx.beginPath();
+    ctx.roundRect(-12, -13, 24, 25, 7);
+    ctx.fill();
 
-  ctx.fillStyle = "#a9b5b0";
-  ctx.fillRect(5, -4, 17, 5);
-  ctx.fillStyle = "#26312e";
-  ctx.fillRect(13, -2, 7, 3);
+    // Бронежилет
+    ctx.fillStyle = "#344d3e";
+    ctx.fillRect(-8, -8, 16, 13);
+
+    ctx.fillStyle = "#d1b46c";
+    ctx.fillRect(-6, -6, 4, 5);
+    ctx.fillRect(2, -6, 4, 5);
+
+    // Голова
+    ctx.fillStyle = "#e5b58b";
+    ctx.beginPath();
+    ctx.arc(0, -13, 8, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Шолом
+    ctx.fillStyle = "#3d6449";
+    ctx.beginPath();
+    ctx.arc(0, -16, 9, Math.PI, Math.PI * 2);
+    ctx.lineTo(9, -14);
+    ctx.lineTo(-9, -14);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = "#a9b5b0";
+    ctx.fillRect(5, -4, 17, 5);
+    ctx.fillStyle = "#26312e";
+    ctx.fillRect(13, -2, 7, 3);
+  }
+
+  // =====================================
+  // ТІНЬ — НІНДЗЯ
+  // =====================================
+
+  if (character === "tin") {
+    // Ноги
+    ctx.fillStyle = "#111522";
+    ctx.fillRect(-10, -3, 8, 17);
+    ctx.fillRect(3, -3, 8, 17);
+
+    // Взуття
+    ctx.fillStyle = "#070a12";
+    ctx.fillRect(-11, 10, 9, 5);
+    ctx.fillRect(3, 10, 9, 5);
+
+    // Руки
+    ctx.fillStyle = "#242b3e";
+    ctx.fillRect(-16, -8, 6, 16);
+    ctx.fillRect(10, -8, 6, 16);
+
+    // Темний корпус
+    const body = ctx.createLinearGradient(-12, -12, 12, 12);
+    body.addColorStop(0, "#424c70");
+    body.addColorStop(1, "#111522");
+
+    ctx.fillStyle = body;
+    ctx.beginPath();
+    ctx.roundRect(-12, -13, 24, 25, 7);
+    ctx.fill();
+
+    // Пояс
+    ctx.fillStyle = "#080d19";
+    ctx.fillRect(-11, 4, 22, 4);
+
+    // Шарф
+    ctx.fillStyle = "#8b263d";
+    ctx.fillRect(-8, -4, 16, 4);
+
+    // Голова
+    ctx.fillStyle = "#c69a7c";
+    ctx.beginPath();
+    ctx.arc(0, -13, 8, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Капюшон
+    ctx.fillStyle = "#171d30";
+    ctx.beginPath();
+    ctx.arc(0, -15, 11, Math.PI, Math.PI * 2);
+    ctx.lineTo(11, -8);
+    ctx.lineTo(-11, -8);
+    ctx.closePath();
+    ctx.fill();
+
+    // Маска
+    ctx.fillStyle = "#080d19";
+    ctx.fillRect(-8, -13, 16, 7);
+
+    // Очі
+    ctx.fillStyle = "#e8f1ff";
+    ctx.fillRect(-5, -11, 3, 2);
+    ctx.fillRect(3, -11, 3, 2);
+
+    // Клинок на спині
+    ctx.strokeStyle = "#a9c5e8";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(-13, -10);
+    ctx.lineTo(-19, 5);
+    ctx.stroke();
+
+    // Зброя
+    ctx.fillStyle = "#b6c4d8";
+    ctx.fillRect(5, -4, 18, 3);
+    ctx.fillStyle = "#111522";
+    ctx.fillRect(13, -3, 8, 3);
+  }
+
+  // =====================================
+  // ТИТАН — ВАЖКА БРОНЯ
+  // =====================================
+
+  if (character === "titan") {
+    // Ноги
+    ctx.fillStyle = "#414b59";
+    ctx.fillRect(-11, -2, 9, 18);
+    ctx.fillRect(3, -2, 9, 18);
+
+    // Важкі черевики
+    ctx.fillStyle = "#222a35";
+    ctx.fillRect(-13, 11, 11, 6);
+    ctx.fillRect(3, 11, 11, 6);
+
+    // Масивні руки
+    ctx.fillStyle = "#78899c";
+    ctx.fillRect(-19, -10, 9, 19);
+    ctx.fillRect(10, -10, 9, 19);
+
+    // Плечова броня
+    ctx.fillStyle = "#9caec0";
+    ctx.fillRect(-20, -12, 10, 9);
+    ctx.fillRect(10, -12, 10, 9);
+
+    // Корпус
+    const armor = ctx.createLinearGradient(-15, -15, 15, 15);
+    armor.addColorStop(0, "#c2d0df");
+    armor.addColorStop(0.5, "#64778d");
+    armor.addColorStop(1, "#303e50");
+
+    ctx.fillStyle = armor;
+    ctx.beginPath();
+    ctx.roundRect(-15, -14, 30, 29, 6);
+    ctx.fill();
+
+    // Центральна пластина
+    ctx.fillStyle = "#43566b";
+    ctx.fillRect(-9, -9, 18, 17);
+
+    // Емблема
+    ctx.fillStyle = "#ffb52e";
+    ctx.beginPath();
+    ctx.moveTo(0, -7);
+    ctx.lineTo(6, -3);
+    ctx.lineTo(4, 5);
+    ctx.lineTo(0, 9);
+    ctx.lineTo(-4, 5);
+    ctx.lineTo(-6, -3);
+    ctx.closePath();
+    ctx.fill();
+
+    // Шолом
+    ctx.fillStyle = "#8295aa";
+    ctx.beginPath();
+    ctx.arc(0, -15, 11, Math.PI, Math.PI * 2);
+    ctx.lineTo(11, -11);
+    ctx.lineTo(-11, -11);
+    ctx.closePath();
+    ctx.fill();
+
+    // Візор
+    ctx.fillStyle = "#ffcf65";
+    ctx.fillRect(-7, -15, 14, 4);
+
+    // Важка зброя
+    ctx.fillStyle = "#b8c5d2";
+    ctx.fillRect(7, -5, 19, 7);
+    ctx.fillStyle = "#263342";
+    ctx.fillRect(15, -3, 9, 4);
+  }
+
+  // =====================================
+  // ФАНТОМ — ЕНЕРГЕТИЧНИЙ БОЄЦЬ
+  // =====================================
+
+  if (character === "phantom") {
+    // Сяйво навколо персонажа
+    ctx.shadowColor = "#48f5e4";
+    ctx.shadowBlur = 18;
+
+    // Енергетичний плащ
+    ctx.fillStyle = "rgba(41, 218, 210, 0.35)";
+    ctx.beginPath();
+    ctx.moveTo(-10, -10);
+    ctx.lineTo(-16, 13);
+    ctx.lineTo(0, 8);
+    ctx.lineTo(16, 13);
+    ctx.lineTo(10, -10);
+    ctx.closePath();
+    ctx.fill();
+
+    // Ноги
+    ctx.fillStyle = "#173b4a";
+    ctx.fillRect(-9, -2, 7, 16);
+    ctx.fillRect(3, -2, 7, 16);
+
+    // Корпус
+    const body = ctx.createLinearGradient(-12, -12, 12, 12);
+    body.addColorStop(0, "#8afff3");
+    body.addColorStop(0.5, "#27b9c5");
+    body.addColorStop(1, "#15506c");
+
+    ctx.fillStyle = body;
+    ctx.beginPath();
+    ctx.roundRect(-12, -13, 24, 26, 7);
+    ctx.fill();
+
+    // Енергетичні лінії
+    ctx.strokeStyle = "#aafffa";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(-7, -5);
+    ctx.lineTo(0, 2);
+    ctx.lineTo(7, -5);
+    ctx.stroke();
+
+    // Голова
+    ctx.fillStyle = "#b9fff8";
+    ctx.beginPath();
+    ctx.arc(0, -14, 9, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Капюшон
+    ctx.fillStyle = "#164d66";
+    ctx.beginPath();
+    ctx.arc(0, -16, 11, Math.PI, Math.PI * 2);
+    ctx.lineTo(11, -8);
+    ctx.lineTo(-11, -8);
+    ctx.closePath();
+    ctx.fill();
+
+    // Світні очі
+    ctx.fillStyle = "#ffffff";
+    ctx.shadowColor = "#ffffff";
+    ctx.shadowBlur = 9;
+    ctx.fillRect(-5, -13, 3, 3);
+    ctx.fillRect(3, -13, 3, 3);
+
+    // Енергетична зброя
+    ctx.shadowColor = "#48f5e4";
+    ctx.shadowBlur = 14;
+    ctx.fillStyle = "#b5fff8";
+    ctx.fillRect(5, -4, 19, 4);
+
+    ctx.shadowBlur = 0;
+  }
 
   ctx.restore();
 }
