@@ -76,6 +76,27 @@
       box-shadow: 0 0 25px #ff741eaa;
     }
 
+    /* ПРИХОВАНА КНОПКА АДМІНКИ */
+    #adminButton {
+      display: none;
+      width: 180px;
+      height: 40px;
+      margin: 12px auto;
+      border: 1px solid #ff4545;
+      border-radius: 9px;
+      background: linear-gradient(145deg, #3b1015, #13080b);
+      color: #ff7777;
+      font-family: 'Orbitron', sans-serif;
+      font-size: 11px;
+      font-weight: bold;
+      box-shadow: 0 0 12px #ff252566;
+    }
+
+    #adminButton:active {
+      background: #702020;
+      box-shadow: 0 0 22px #ff2525bb;
+    }
+
     #charactersPanel {
       display: none;
       position: absolute;
@@ -440,6 +461,10 @@
 
     <button id="charactersButton">ПЕРСОНАЖІ</button>
 
+    <button id="adminButton" onclick="window.location.href='/admin.html'">
+      🔐 ADMIN PANEL
+    </button>
+
     <div id="bottomMenu" style="position:absolute;bottom:25px;left:0;width:100%;display:flex;justify-content:space-evenly;align-items:center;">
 
       <button id="settingsButton" aria-label="Налаштування" style="width:76px;height:76px;border-radius:50%;padding:0;">
@@ -595,6 +620,38 @@
     closePanels();
     document.getElementById(id).style.display = "flex";
   }
+
+  /* ПРИХОВАНИЙ ВХІД В АДМІНКУ */
+  (() => {
+    const logo = document.querySelector("#menu h2");
+    const adminButton = document.getElementById("adminButton");
+
+    if (!logo || !adminButton) return;
+
+    let tapCount = 0;
+    let tapTimer = null;
+
+    logo.addEventListener("click", () => {
+      tapCount++;
+
+      clearTimeout(tapTimer);
+
+      tapTimer = setTimeout(() => {
+        tapCount = 0;
+      }, 2000);
+
+      if (tapCount >= 5) {
+        tapCount = 0;
+
+        const telegramUserId =
+          window.Telegram?.WebApp?.initDataUnsafe?.user?.id;
+
+        if (String(telegramUserId) === "6264328979") {
+          adminButton.style.display = "block";
+        }
+      }
+    });
+  })();
 
   async function loadLeaderboard() {
     const list = document.getElementById("leaderboardList");
