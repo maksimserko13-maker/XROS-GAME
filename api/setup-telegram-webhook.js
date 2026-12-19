@@ -1,3 +1,4 @@
+
 const crypto = require("crypto");
 
 module.exports = async (req, res) => {
@@ -52,7 +53,11 @@ module.exports = async (req, res) => {
         body: JSON.stringify({
           url: "https://xros-game.vercel.app/api/telegram-webhook",
           secret_token: secret,
-          allowed_updates: ["message", "pre_checkout_query"],
+          allowed_updates: [
+            "message",
+            "pre_checkout_query",
+            "callback_query"
+          ],
           drop_pending_updates: false
         })
       }
