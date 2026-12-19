@@ -6,7 +6,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#080b12">
   <title>XROS GAMES — ADMIN</title>
-
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
 
   <style>
@@ -177,12 +176,10 @@
       const initData = tg?.initData;
 
       if (!initData) {
-        throw new Error(
-          "Відкрий адмінку через Telegram."
-        );
+        throw new Error("Відкрий адмінку через Telegram.");
       }
 
-      const response = await fetch("/api/admin-tools", {
+      const response = await fetch("/api/get-player-data", {
         method: "POST",
         headers: {
           "Content-Type": "application/json"
@@ -197,9 +194,7 @@
       const result = await response.json();
 
       if (!response.ok || !result.success) {
-        throw new Error(
-          result.error || "Помилка запиту"
-        );
+        throw new Error(result.error || "Помилка запиту");
       }
 
       return result;
@@ -225,10 +220,7 @@
       statusBox.textContent = "Видаємо монети...";
 
       try {
-        const result = await adminRequest(
-          "grant_coins",
-          { amount }
-        );
+        const result = await adminRequest("grant_coins", { amount });
 
         statusBox.textContent =
           `Успішно! Додано ${result.added} монет. Баланс: ${result.coins}.`;
@@ -243,17 +235,13 @@
 
     async function grantItem() {
       const button = document.getElementById("itemButton");
-      const itemId =
-        document.getElementById("itemSelect").value;
+      const itemId = document.getElementById("itemSelect").value;
 
       button.disabled = true;
       statusBox.textContent = "Видаємо предмет...";
 
       try {
-        const result = await adminRequest(
-          "grant_item",
-          { itemId }
-        );
+        const result = await adminRequest("grant_item", { itemId });
 
         statusBox.textContent =
           `Готово! Предмет ${result.itemId} видано.`;
