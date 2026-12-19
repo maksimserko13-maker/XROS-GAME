@@ -1,0 +1,276 @@
+
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#080b12">
+  <title>XROS GAMES — ADMIN</title>
+
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      padding: 20px;
+      background: #080b12;
+      color: white;
+      font-family: Arial, sans-serif;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 520px;
+      margin: 0 auto;
+    }
+
+    h1 {
+      text-align: center;
+      color: #ff7a18;
+      font-size: 27px;
+      margin: 20px 0 8px;
+      text-shadow: 0 0 15px #ff6500;
+    }
+
+    .subtitle {
+      text-align: center;
+      color: #9da6b5;
+      margin-bottom: 25px;
+      font-size: 13px;
+    }
+
+    .panel {
+      background: #121824;
+      border: 1px solid #293447;
+      border-radius: 14px;
+      padding: 18px;
+      margin-bottom: 17px;
+    }
+
+    h2 {
+      font-size: 18px;
+      margin-bottom: 15px;
+      color: #ff9a42;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 14px;
+      margin-bottom: 12px;
+      background: #080e19;
+      color: white;
+      border: 1px solid #344158;
+      border-radius: 9px;
+      font-size: 16px;
+      outline: none;
+    }
+
+    button {
+      width: 100%;
+      padding: 14px;
+      border: none;
+      border-radius: 9px;
+      background: linear-gradient(135deg, #ff9b32, #ed4c0b);
+      color: white;
+      font-size: 15px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: wait;
+    }
+
+    #status {
+      text-align: center;
+      padding: 14px 5px;
+      margin-top: 12px;
+      color: #b8c2d1;
+      font-size: 14px;
+      overflow-wrap: anywhere;
+    }
+
+    .note {
+      color: #8995a8;
+      font-size: 12px;
+      line-height: 1.5;
+      margin-top: 10px;
+    }
+
+    .danger {
+      color: #ff7373;
+    }
+  </style>
+</head>
+
+<body>
+  <main class="container">
+    <h1>XROS GAMES</h1>
+    <p class="subtitle">ПАНЕЛЬ АДМІНІСТРАТОРА</p>
+
+    <section class="panel">
+      <h2>🪙 Видача монет</h2>
+
+      <input
+        id="coinAmount"
+        type="number"
+        min="1"
+        max="1000000"
+        step="1"
+        placeholder="Кількість монет"
+      >
+
+      <button id="coinsButton" onclick="grantCoins()">
+        ВИДАТИ МОНЕТИ
+      </button>
+    </section>
+
+    <section class="panel">
+      <h2>🎭 Видача персонажів та предметів</h2>
+
+      <select id="itemSelect">
+        <option value="sokol">Сокіл</option>
+        <option value="tin">Тінь</option>
+        <option value="titan">Титан</option>
+        <option value="phantom_character">Фантом</option>
+        <option value="elite_skin">Елітний скін</option>
+        <option value="weapon_skin">Ексклюзивна зброя</option>
+        <option value="fire_effect">Вогняна аура</option>
+      </select>
+
+      <button id="itemButton" onclick="grantItem()">
+        ВИДАТИ ПРЕДМЕТ
+      </button>
+    </section>
+
+    <section class="panel">
+      <h2>🔐 Безпека</h2>
+      <p class="note">
+        Доступ перевіряється сервером через Telegram ID.
+        Сторонні користувачі не можуть виконувати команди адмінки.
+      </p>
+      <p class="note danger">
+        Не передавай посилання на цю сторінку іншим людям.
+      </p>
+    </section>
+
+    <div id="status">Перевірка авторизації...</div>
+  </main>
+
+  <script>
+    const tg = window.Telegram?.WebApp;
+    const statusBox = document.getElementById("status");
+
+    if (tg) {
+      tg.ready();
+      tg.expand();
+    }
+
+    async function adminRequest(action, extra = {}) {
+      const initData = tg?.initData;
+
+      if (!initData) {
+        throw new Error(
+          "Відкрий адмінку через Telegram."
+        );
+      }
+
+      const response = await fetch("/api/admin-tools", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          initData,
+          action,
+          ...extra
+        })
+      });
+
+      const result = await response.json();
+
+      if (!response.ok || !result.success) {
+        throw new Error(
+          result.error || "Помилка запиту"
+        );
+      }
+
+      return result;
+    }
+
+    async function grantCoins() {
+      const button = document.getElementById("coinsButton");
+      const amount = Number(
+        document.getElementById("coinAmount").value
+      );
+
+      if (
+        !Number.isSafeInteger(amount) ||
+        amount < 1 ||
+        amount > 1000000
+      ) {
+        statusBox.textContent =
+          "Введи ціле число від 1 до 1 000 000.";
+        return;
+      }
+
+      button.disabled = true;
+      statusBox.textContent = "Видаємо монети...";
+
+      try {
+        const result = await adminRequest(
+          "grant_coins",
+          { amount }
+        );
+
+        statusBox.textContent =
+          `Успішно! Додано ${result.added} монет. Баланс: ${result.coins}.`;
+
+        document.getElementById("coinAmount").value = "";
+      } catch (error) {
+        statusBox.textContent = error.message;
+      } finally {
+        button.disabled = false;
+      }
+    }
+
+    async function grantItem() {
+      const button = document.getElementById("itemButton");
+      const itemId =
+        document.getElementById("itemSelect").value;
+
+      button.disabled = true;
+      statusBox.textContent = "Видаємо предмет...";
+
+      try {
+        const result = await adminRequest(
+          "grant_item",
+          { itemId }
+        );
+
+        statusBox.textContent =
+          `Готово! Предмет ${result.itemId} видано.`;
+      } catch (error) {
+        statusBox.textContent = error.message;
+      } finally {
+        button.disabled = false;
+      }
+    }
+
+    if (!tg?.initData) {
+      statusBox.textContent =
+        "Відкрий цю сторінку всередині Telegram.";
+    } else {
+      statusBox.textContent =
+        "Telegram підключено. Можна користуватися адмінкою.";
+    }
+  </script>
+</body>
+</html>
