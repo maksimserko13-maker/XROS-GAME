@@ -41,7 +41,7 @@
   };
 
   let owned = {};
-  let selected = "sokol";
+  let selected = "";
   let characterCoins = 0;
   let busy = false;
 
@@ -49,12 +49,28 @@
   const balance = document.getElementById("charactersCoins");
   const message = document.getElementById("charactersMessage");
 
+  window.xrosHasSelectedCharacter = false;
+  window.xrosSelectedCharacter = "";
+
   function setMessage(text) {
     if (message) message.textContent = text;
   }
 
   function getInitData() {
     return tg?.initData || "";
+  }
+
+  function saveSelectedCharacter(id) {
+    selected = id;
+
+    try {
+      localStorage.setItem("xros_selected_character", id);
+    } catch (error) {}
+
+    window.xrosSelectedCharacter = id;
+    window.xrosHasSelectedCharacter = Boolean(
+      id && owned[id] === true
+    );
   }
 
   async function post(url, data = {}) {
@@ -85,13 +101,13 @@
   }
 
   function render() {
-    if (!list) return;
-
-    list.innerHTML = "";
-
     if (balance) {
       balance.textContent = `МОНЕТИ: ${characterCoins}`;
     }
+
+    if (!list) return;
+
+    list.innerHTML = "";
 
     for (const [id, character] of Object.entries(characters)) {
       const isOwned = owned[id] === true;
@@ -118,6 +134,7 @@
 
       const price = document.createElement("p");
       price.className = "character-price";
+
       price.textContent = character.currency === "stars"
         ? `${character.price} ⭐ Telegram Stars`
         : `${character.price} 🪙`;
@@ -148,8 +165,8 @@
     }
   }
 
-  async function loadCharacters() {
-    if (busy) return;
+  async function loadCharacters(force = false) {
+    if (busy && !force) return;
 
     setMessage("Завантаження персонажів...");
 
@@ -165,19 +182,50 @@
 
       characterCoins = Number(result.coins || 0);
 
-      if (typeof result.selectedCharacter === "string" &&
-          owned[result.selectedCharacter]) {
+      let saved = "";
+
+      try {
+        saved = localStorage.getItem("xros_selected_character") || "";
+      } catch (error) {}
+
+      if (
+        typeof result.selectedCharacter === "string" &&
+        owned[result.selectedCharacter]
+      ) {
         selected = result.selectedCharacter;
-      } else if (owned[selected] !== true) {
+      } else if (saved && owned[saved]) {
+        selected = saved;
+      } else if (owned[selected]) {
+        // Залишаємо поточного персонажа.
+      } else {
         selected = Object.keys(owned).find(id => owned[id]) || "";
       }
 
+      window.xrosSelectedCharacter = selected;
+      window.xrosHasSelectedCharacter = Boolean(
+        selected && owned[selected]
+      );
+
+      if (selected) {
+        try {
+          localStorage.setItem("xros_selected_character", selected);
+        } catch (error) {}
+      }
+
       render();
-      setMessage("Обери свого персонажа.");
+
+      if (selected) {
+        setMessage("Обери свого персонажа.");
+      } else {
+        setMessage("Спочатку придбай персонажа.");
+      }
+
+      return true;
 
     } catch (error) {
       console.error("Characters loading error:", error);
       setMessage("❌ " + error.message);
+      return false;
     }
   }
 
@@ -201,11 +249,19 @@
       const purchaseResult = result.result || result.data || result;
 
       if (purchaseResult.success === false) {
-        throw new Error(purchaseResult.error || "Покупка не вдалася.");
+        throw new Error(
+          purchaseResult.error || "Покупка не вдалася."
+        );
       }
 
-      await loadCharacters();
-      setMessage("✅ Персонажа придбано!");
+      const loaded = await loadCharacters(true);
+
+      if (!loaded || !owned[id]) {
+        throw new Error("Не вдалося оновити список персонажів.");
+      }
+
+      saveSelectedCharacter(id);
+      setMessage(`✅ Персонажа ${characters[id].name} придбано та обрано!`);
 
     } catch (error) {
       console.error("Character purchase error:", error);
@@ -250,18 +306,27 @@
           setMessage("Перевіряємо оплату...");
 
           try {
-            await loadCharacters();
+            const loaded = await loadCharacters(true);
 
-            if (owned.phantom) {
-              setMessage("✅ ФАНТОМ розблокований!");
+            if (loaded && owned.phantom) {
+              saveSelectedCharacter("phantom");
+              render();
+              setMessage("✅ ФАНТОМ розблокований та обраний!");
             } else {
-              setMessage("Оплату отримано. Онови персонажів трохи пізніше.");
+              setMessage(
+                "Оплату отримано. Онови персонажів трохи пізніше."
+              );
             }
+
           } catch (error) {
-            setMessage("Оплату отримано. Не вдалося оновити список.");
+            setMessage(
+              "Оплату отримано. Не вдалося оновити список."
+            );
           }
+
         } else if (status === "cancelled") {
           setMessage("Оплату скасовано.");
+
         } else if (status === "failed") {
           setMessage("Не вдалося провести оплату.");
         }
@@ -277,19 +342,13 @@
     }
   }
 
-  async function selectCharacter(id) {
-    if (!owned[id]) {
+  function selectCharacter(id) {
+    if (!characters[id] || !owned[id]) {
       setMessage("Цей персонаж ще не придбаний.");
       return;
     }
 
-    selected = id;
-
-    try {
-      localStorage.setItem("xros_selected_character", id);
-    } catch (error) {}
-
-    window.xrosSelectedCharacter = id;
+    saveSelectedCharacter(id);
 
     render();
     setMessage(`✅ Обрано персонажа: ${characters[id].name}`);
@@ -297,10 +356,14 @@
 
   try {
     const saved = localStorage.getItem("xros_selected_character");
-    if (saved && characters[saved]) selected = saved;
+
+    if (saved && characters[saved]) {
+      selected = saved;
+    }
   } catch (error) {}
 
   window.xrosSelectedCharacter = selected;
+  window.xrosHasSelectedCharacter = false;
   window.loadCharacters = loadCharacters;
 
   loadCharacters();
