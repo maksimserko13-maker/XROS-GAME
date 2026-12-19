@@ -151,7 +151,7 @@
         0 0 12px #ff252544,
         inset 0 0 10px #ff252522,
         0 4px 12px #000b;
-      z-index:100;
+      z-index:20;
       -webkit-tap-highlight-color:transparent;
     }
 
@@ -289,29 +289,24 @@
   function drawTree(x, y, size) {
     ctx.save();
 
-    // Тінь дерева
     ctx.fillStyle = "rgba(0,0,0,0.28)";
     ctx.beginPath();
     ctx.ellipse(x + size * 0.18, y + size * 0.25, size * 0.85, size * 0.55, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Стовбур
     ctx.fillStyle = "#493522";
     ctx.fillRect(x - size * 0.13, y, size * 0.26, size * 0.85);
 
-    // Нижній шар крони
     ctx.fillStyle = "#183c27";
     ctx.beginPath();
     ctx.arc(x, y - size * 0.15, size * 0.78, 0, Math.PI * 2);
     ctx.fill();
 
-    // Основна крона
     ctx.fillStyle = "#245735";
     ctx.beginPath();
     ctx.arc(x - size * 0.18, y - size * 0.38, size * 0.58, 0, Math.PI * 2);
     ctx.fill();
 
-    // Світла частина крони
     ctx.fillStyle = "#326c3d";
     ctx.beginPath();
     ctx.arc(x + size * 0.15, y - size * 0.42, size * 0.35, 0, Math.PI * 2);
@@ -375,11 +370,9 @@
   }
 
   function drawClassicMap() {
-    // Основний колір землі
     ctx.fillStyle = "#263f29";
     ctx.fillRect(0, 0, width, height);
 
-    // Великі ділянки трави
     for (let x = 0; x < width; x += 90) {
       for (let y = 0; y < height; y += 90) {
         const noise = mapNoise(x, y);
@@ -392,7 +385,6 @@
       }
     }
 
-    // Дрібні травинки та плями землі
     for (let x = 5; x < width; x += 17) {
       for (let y = 5; y < height; y += 19) {
         const n = mapNoise(x, y);
@@ -407,7 +399,6 @@
       }
     }
 
-    // Звивиста ґрунтова стежка
     ctx.save();
 
     ctx.lineCap = "round";
@@ -466,7 +457,6 @@
 
     ctx.restore();
 
-    // Каміння
     for (let x = 25; x < width; x += 125) {
       for (let y = 30; y < height; y += 135) {
         const n = mapNoise(x + 10, y + 20);
@@ -479,7 +469,6 @@
       }
     }
 
-    // Кущі
     for (let x = 35; x < width; x += 105) {
       for (let y = 40; y < height; y += 110) {
         const n = mapNoise(x + 50, y + 30);
@@ -492,7 +481,6 @@
       }
     }
 
-    // Дерева по всій території
     for (let x = 20; x < width; x += 115) {
       for (let y = 20; y < height; y += 120) {
         const n = mapNoise(x + 100, y + 200);
@@ -506,7 +494,6 @@
       }
     }
 
-    // Легке затемнення країв карти
     const gradient = ctx.createRadialGradient(
       width / 2,
       height / 2,
