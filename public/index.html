@@ -11,7 +11,7 @@
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
 
   <style>
-    #menu h2 {
+    #menu > h2 {
       display: flex;
       align-items: flex-start;
       justify-content: flex-start;
@@ -27,7 +27,7 @@
       line-height: 1;
     }
 
-    #menu h2::after { content: none !important; }
+    #menu > h2::after { content: none !important; }
 
     .brand-logo-image {
       display: block;
@@ -36,7 +36,6 @@
       height: auto;
       object-fit: contain;
       background: transparent;
-      mix-blend-mode: multiply;
       filter: drop-shadow(0 0 8px #ff252555);
       pointer-events: none;
     }
@@ -467,7 +466,7 @@
 
   <div id="menu">
     <h2>
-      <img class="brand-logo-image" src="./xros-logo.jpg.jpg" alt="XROS GAMES STUDIO">
+      <img class="brand-logo-image" src="./xros-logo.png" alt="XROS GAMES STUDIO">
     </h2>
     <h3>ZOMBIE SURVIVAL</h3>
 
