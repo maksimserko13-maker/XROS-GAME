@@ -171,7 +171,7 @@
     setMessage("Завантаження персонажів...");
 
     try {
-      const result = await post("/api/get-characters");
+      const result = await post("/api/get-player-data");
 
       owned = {
         sokol: result.characters?.sokol === true,
