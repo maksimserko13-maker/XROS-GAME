@@ -3,10 +3,14 @@ const crypto = require("crypto");
 const { createClient } = require("@supabase/supabase-js");
 
 function verifyTelegram(initData) {
-  const params = new URLSearchParams(initData || "");
+  if (!initData || !process.env.TELEGRAM_BOT_TOKEN) {
+    return null;
+  }
+
+  const params = new URLSearchParams(initData);
   const hash = params.get("hash");
 
-  if (!hash || !process.env.TELEGRAM_BOT_TOKEN) return null;
+  if (!hash) return null;
 
   params.delete("hash");
 
@@ -78,13 +82,122 @@ module.exports = async (req, res) => {
       });
     }
 
+    const telegramId = String(user.id);
+
     const supabase = createClient(
       process.env.SUPABASE_URL,
       process.env.SUPABASE_SERVICE_ROLE_KEY
     );
 
-    const telegramId = String(user.id);
+    // АДМІН-ПАНЕЛЬ
+    if (req.method === "POST" && req.body?.action) {
+      if (
+        !process.env.ADMIN_TELEGRAM_ID ||
+        telegramId !== String(process.env.ADMIN_TELEGRAM_ID)
+      ) {
+        return res.status(403).json({
+          success: false,
+          error: "Admin access denied"
+        });
+      }
 
+      const { action, amount, itemId } = req.body;
+
+      if (action === "grant_coins") {
+        const coinsToAdd = Number(amount);
+
+        if (
+          !Number.isSafeInteger(coinsToAdd) ||
+          coinsToAdd < 1 ||
+          coinsToAdd > 1000000
+        ) {
+          return res.status(400).json({
+            success: false,
+            error: "Invalid coin amount"
+          });
+        }
+
+        const { data: player, error: readError } = await supabase
+          .from("leaderboard")
+          .select("coins")
+          .eq("telegram_id", telegramId)
+          .maybeSingle();
+
+        if (readError || !player) {
+          return res.status(404).json({
+            success: false,
+            error: "Player not found"
+          });
+        }
+
+        const newBalance = Number(player.coins || 0) + coinsToAdd;
+
+        const { error: updateError } = await supabase
+          .from("leaderboard")
+          .update({ coins: newBalance })
+          .eq("telegram_id", telegramId);
+
+        if (updateError) {
+          throw updateError;
+        }
+
+        return res.status(200).json({
+          success: true,
+          action: "grant_coins",
+          added: coinsToAdd,
+          coins: newBalance
+        });
+      }
+
+      if (action === "grant_item") {
+        const allowedItems = [
+          "sokol",
+          "tin",
+          "titan",
+          "phantom_character",
+          "elite_skin",
+          "weapon_skin",
+          "fire_effect"
+        ];
+
+        if (!allowedItems.includes(itemId)) {
+          return res.status(400).json({
+            success: false,
+            error: "Invalid item"
+          });
+        }
+
+        const { error } = await supabase
+          .from("player_exclusives")
+          .upsert(
+            {
+              telegram_id: telegramId,
+              item_id: itemId
+            },
+            {
+              onConflict: "telegram_id,item_id",
+              ignoreDuplicates: true
+            }
+          );
+
+        if (error) {
+          throw error;
+        }
+
+        return res.status(200).json({
+          success: true,
+          action: "grant_item",
+          itemId
+        });
+      }
+
+      return res.status(400).json({
+        success: false,
+        error: "Unknown admin action"
+      });
+    }
+
+    // ЗАВАНТАЖЕННЯ ПЕРСОНАЖІВ
     if (req.method === "POST") {
       const [ownedResult, playerResult] = await Promise.all([
         supabase
@@ -132,6 +245,7 @@ module.exports = async (req, res) => {
       });
     }
 
+    // БАЛАНС І ПОКРАЩЕННЯ МАГАЗИНУ
     const [balanceResult, upgradesResult] = await Promise.all([
       supabase
         .from("leaderboard")
