@@ -305,6 +305,7 @@ module.exports = async (req, res) => {
     // Команди та меню.
     if (update.message?.text) {
       const chatId = update.message.chat.id;
+      const telegramId = String(update.message.from.id);
       const message = update.message.text.trim();
 
       if (message.startsWith("/start")) {
@@ -313,22 +314,54 @@ module.exports = async (req, res) => {
           "🧟 Вітаємо у XROS GAMES — Zombie Survival!\n\n🎮 Твоя пригода починається тут.\n\nОбирай потрібний розділ у меню нижче!",
           MAIN_MENU
         );
+
       } else if (message === "🛒 Магазин") {
         await sendMessage(
           chatId,
           "🛒 МАГАЗИН XROS GAMES\n\nОбирай товар для покупки за Telegram Stars ⭐",
           SHOP_MENU
         );
+
       } else if (message === "💰 Баланс") {
-        await sendMessage(
-          chatId,
-          "💰 Щоб переглянути баланс монет, відкрий гру.",
-          {
-            inline_keyboard: [[
-              { text: "🎮 Відкрити гру", web_app: { url: GAME_URL } }
-            ]]
-          }
-        );
+        const supabase = getSupabase();
+
+        const { data: player, error } = await supabase
+          .from("leaderboard")
+          .select("coins")
+          .eq("telegram_id", telegramId)
+          .maybeSingle();
+
+        if (error) {
+          console.error("Balance lookup error:", error.message);
+
+          await sendMessage(
+            chatId,
+            "❌ Не вдалося отримати баланс. Спробуй трохи пізніше."
+          );
+
+        } else if (!player) {
+          await sendMessage(
+            chatId,
+            "👤 Твій профіль ще не знайдено.\n\n🎮 Відкрий гру та зіграй перший раз, щоб створити профіль.",
+            {
+              inline_keyboard: [[
+                { text: "🎮 Відкрити гру", web_app: { url: GAME_URL } }
+              ]]
+            }
+          );
+
+        } else {
+          const coins = Number(player.coins) || 0;
+
+          await sendMessage(
+            chatId,
+            "💰 ТВОЇ МОНЕТИ XROS GAMES\n\n" +
+            "🪙 Баланс: " + coins.toLocaleString("uk-UA") + " монет\n\n" +
+            "🎮 Продовжуй виживати та заробляти монети!",
+            MAIN_MENU
+          );
+        }
+
       } else if (message === "🏆 Рейтинг") {
         await sendMessage(
           chatId,
@@ -339,6 +372,7 @@ module.exports = async (req, res) => {
             ]]
           }
         );
+
       } else if (message === "🎮 Відкрити гру") {
         await sendMessage(
           chatId,
@@ -349,6 +383,7 @@ module.exports = async (req, res) => {
             ]]
           }
         );
+
       } else {
         await sendMessage(
           chatId,
