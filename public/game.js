@@ -1,4 +1,3 @@
-
 const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
 
@@ -18,6 +17,13 @@ let running = false;
 let soundEnabled = true;
 let audio = null;
 let coinsClaimed = false;
+
+// Музика
+let musicMode = "menu";
+let musicTimer = null;
+let musicStep = 0;
+let musicGain = null;
+let musicNodes = [];
 
 let width = 0;
 let height = 0;
@@ -173,29 +179,80 @@ async function claimCoins() {
 }
 
 // =====================================
-// AUDIO
+// AUDIO + BACKGROUND MUSIC
 // =====================================
 
-function playSound(frequency = 300, duration = 0.08, type = "square", volume = 0.04) {
-  if (!soundEnabled) return;
+const musicTracks = {
+  menu: {
+    tempo: 620,
+    volume: 0.13,
+    notes: [110, 164.81, 196, 146.83, 110, 164.81, 220, 196]
+  },
 
+  game: {
+    tempo: 360,
+    volume: 0.11,
+    notes: [82.41, 98, 110, 123.47, 98, 110, 146.83, 123.47]
+  },
+
+  boss: {
+    tempo: 270,
+    volume: 0.14,
+    notes: [55, 65.41, 73.42, 82.41, 65.41, 73.42, 98, 82.41]
+  }
+};
+
+function createAudio() {
   try {
     if (!audio) {
-      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-      if (!AudioContextClass) return;
+      const AudioContextClass =
+        window.AudioContext || window.webkitAudioContext;
+
+      if (!AudioContextClass) return false;
+
       audio = new AudioContextClass();
+
+      musicGain = audio.createGain();
+      musicGain.gain.value = 0;
+      musicGain.connect(audio.destination);
     }
 
-    if (audio.state === "suspended") audio.resume();
+    if (audio.state === "suspended") {
+      audio.resume();
+    }
 
+    return true;
+  } catch (error) {
+    console.error("Audio initialization error:", error);
+    return false;
+  }
+}
+
+function playSound(
+  frequency = 300,
+  duration = 0.08,
+  type = "square",
+  volume = 0.04
+) {
+  if (!soundEnabled || !createAudio()) return;
+
+  try {
     const oscillator = audio.createOscillator();
     const gain = audio.createGain();
 
     oscillator.type = type;
-    oscillator.frequency.setValueAtTime(frequency, audio.currentTime);
+
+    oscillator.frequency.setValueAtTime(
+      frequency,
+      audio.currentTime
+    );
 
     gain.gain.setValueAtTime(volume, audio.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + duration);
+
+    gain.gain.exponentialRampToValueAtTime(
+      0.001,
+      audio.currentTime + duration
+    );
 
     oscillator.connect(gain);
     gain.connect(audio.destination);
@@ -204,6 +261,179 @@ function playSound(frequency = 300, duration = 0.08, type = "square", volume = 0
     oscillator.stop(audio.currentTime + duration);
   } catch (error) {}
 }
+
+function stopMusic() {
+  if (musicTimer) {
+    clearInterval(musicTimer);
+    musicTimer = null;
+  }
+
+  if (!audio || !musicGain) return;
+
+  try {
+    musicGain.gain.cancelScheduledValues(audio.currentTime);
+
+    musicGain.gain.setTargetAtTime(
+      0,
+      audio.currentTime,
+      0.25
+    );
+
+    for (const node of musicNodes) {
+      try {
+        node.stop(audio.currentTime + 0.3);
+      } catch (error) {}
+    }
+
+    musicNodes = [];
+  } catch (error) {}
+}
+
+function playMusicNote(
+  frequency,
+  duration,
+  volume,
+  type = "sine"
+) {
+  if (!audio || !musicGain || !soundEnabled) return;
+
+  try {
+    const oscillator = audio.createOscillator();
+    const gain = audio.createGain();
+
+    oscillator.type = type;
+
+    oscillator.frequency.setValueAtTime(
+      frequency,
+      audio.currentTime
+    );
+
+    gain.gain.setValueAtTime(0.001, audio.currentTime);
+
+    gain.gain.linearRampToValueAtTime(
+      volume,
+      audio.currentTime + 0.08
+    );
+
+    gain.gain.exponentialRampToValueAtTime(
+      0.001,
+      audio.currentTime + duration
+    );
+
+    oscillator.connect(gain);
+    gain.connect(musicGain);
+
+    oscillator.start();
+    oscillator.stop(audio.currentTime + duration + 0.05);
+
+    musicNodes.push(oscillator);
+
+    if (musicNodes.length > 40) {
+      musicNodes = musicNodes.slice(-20);
+    }
+  } catch (error) {}
+}
+
+function musicBeat() {
+  if (!soundEnabled || !audio) return;
+
+  const track = musicTracks[musicMode];
+
+  if (!track) return;
+
+  const note = track.notes[musicStep % track.notes.length];
+
+  playMusicNote(
+    note,
+    0.7,
+    track.volume,
+    "triangle"
+  );
+
+  if (musicStep % 4 === 0) {
+    playMusicNote(
+      note / 2,
+      1.5,
+      track.volume * 0.65,
+      "sine"
+    );
+  }
+
+  if (musicMode === "game" && musicStep % 2 === 0) {
+    playMusicNote(
+      42,
+      0.12,
+      0.035,
+      "sawtooth"
+    );
+  }
+
+  if (musicMode === "boss") {
+    playMusicNote(
+      38,
+      0.16,
+      0.055,
+      "sawtooth"
+    );
+  }
+
+  musicStep++;
+}
+
+function setMusicMode(mode) {
+  if (!soundEnabled) return;
+
+  if (mode === "defeat") {
+    stopMusic();
+
+    if (createAudio()) {
+      playSound(110, 0.7, "sawtooth", 0.07);
+      playSound(82, 1.1, "sine", 0.05);
+    }
+
+    musicMode = "defeat";
+    return;
+  }
+
+  if (!musicTracks[mode]) return;
+
+  if (musicMode === mode && musicTimer) return;
+
+  stopMusic();
+
+  if (!createAudio()) return;
+
+  musicMode = mode;
+  musicStep = 0;
+
+  musicGain.gain.cancelScheduledValues(audio.currentTime);
+
+  musicGain.gain.setTargetAtTime(
+    0.8,
+    audio.currentTime,
+    0.8
+  );
+
+  musicBeat();
+
+  musicTimer = setInterval(
+    musicBeat,
+    musicTracks[mode].tempo
+  );
+}
+
+function unlockMenuMusic() {
+  if (!soundEnabled || running) return;
+
+  createAudio();
+  setMusicMode("menu");
+}
+
+document.addEventListener(
+  "pointerdown",
+  unlockMenuMusic,
+  { once: true }
+);
 
 // =====================================
 // RESIZE
@@ -285,7 +515,13 @@ function startGame() {
   running = true;
   lastTime = performance.now();
 
-  if (audio && audio.state === "suspended") audio.resume();
+  if (soundEnabled) {
+    setMusicMode("game");
+  }
+
+  if (audio && audio.state === "suspended") {
+    audio.resume();
+  }
 
   requestAnimationFrame(gameLoop);
 }
@@ -299,9 +535,27 @@ restartButton.addEventListener("click", startGame);
 
 soundButton.addEventListener("click", () => {
   soundEnabled = !soundEnabled;
-  soundButton.textContent = soundEnabled ? "ЗВУК: УВІМКНЕНО" : "ЗВУК: ВИМКНЕНО";
 
-  if (soundEnabled) playSound(550, 0.12, "sine");
+  soundButton.textContent = soundEnabled
+    ? "ЗВУК: УВІМКНЕНО"
+    : "ЗВУК: ВИМКНЕНО";
+
+  if (!soundEnabled) {
+    stopMusic();
+    return;
+  }
+
+  createAudio();
+
+  const bossIsAlive = zombies.some(z => z.isBoss);
+
+  if (running) {
+    setMusicMode(bossIsAlive ? "boss" : "game");
+  } else if (musicMode !== "defeat") {
+    setMusicMode("menu");
+  }
+
+  playSound(550, 0.12, "sine");
 });
 
 // =====================================
@@ -515,6 +769,8 @@ function spawnBoss() {
 
   waveBannerTimer = 3.5;
 
+  setMusicMode("boss");
+
   playSound(90, 0.7, "sawtooth", 0.07);
 }
 
@@ -657,6 +913,8 @@ function startNewWave(newWave) {
 
   if (wave % 5 === 0) {
     spawnBoss();
+  } else {
+    setMusicMode("game");
   }
 
   updateHUD();
@@ -715,6 +973,7 @@ function registerKillReward(z) {
     }
 
     waveBannerTimer = 2.5;
+
     playSound(750, 0.5, "sine", 0.07);
 
     return;
@@ -801,6 +1060,7 @@ function update(dt) {
 
       if (z.shotTimer <= 0 && distance < 480) {
         shootEnemyProjectile(z);
+
         z.shotTimer = bossShooter
           ? (z.bossType === "final" ? 1.15 : 1.7)
           : 2.2;
@@ -910,6 +1170,13 @@ function update(dt) {
   );
 
   zombies = zombies.filter(z => z.hp > 0);
+
+  // Якщо босів більше немає — повертаємо звичайну музику
+  const bossIsAlive = zombies.some(z => z.isBoss);
+
+  if (!bossIsAlive && musicMode === "boss") {
+    setMusicMode("game");
+  }
 
   for (const p of particles) {
     p.x += p.vx * dt;
@@ -1432,7 +1699,7 @@ function endGame() {
   document.getElementById("finalStats").textContent =
     `Хвиля: ${wave} | Вбивства: ${kills} | Монети за гру: ${roundCoins} | Баланс: ${coins} | Рахунок: ${score}`;
 
-  playSound(100, 0.4, "sawtooth", 0.05);
+  setMusicMode("defeat");
 
   // ЄДИНИЙ ЗАПИТ: збереження рекорду, хвилі та нарахування монет
   claimCoins();
