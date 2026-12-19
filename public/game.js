@@ -1,4 +1,3 @@
-
 const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
 
@@ -18,6 +17,113 @@ let running = false;
 let soundEnabled = true;
 let audio = null;
 let coinsClaimed = false;
+
+// =====================================
+// COSMETICS — OWNED AND EQUIPPED ITEMS
+// =====================================
+
+let ownedCosmetics = new Set();
+let equippedCosmetics = new Set();
+
+function isCosmeticEnabled(id) {
+  return ownedCosmetics.has(id) && equippedCosmetics.has(id);
+}
+
+function loadEquippedCosmetics() {
+  const ids = ["elite_skin", "weapon_skin", "fire_effect"];
+
+  for (const id of ids) {
+    try {
+      const saved = localStorage.getItem("xros_cosmetic_" + id);
+
+      // Нові предмети автоматично вмикаються,
+      // якщо гравець ними володіє.
+      if (saved === null) {
+        equippedCosmetics.add(id);
+      } else if (saved === "true") {
+        equippedCosmetics.add(id);
+      }
+    } catch (error) {
+      equippedCosmetics.add(id);
+    }
+  }
+}
+
+function setCosmeticEquipped(id, enabled) {
+  if (!ownedCosmetics.has(id)) return false;
+
+  if (enabled) {
+    equippedCosmetics.add(id);
+  } else {
+    equippedCosmetics.delete(id);
+  }
+
+  try {
+    localStorage.setItem("xros_cosmetic_" + id, String(enabled));
+  } catch (error) {
+    console.warn("Could not save cosmetic setting:", error);
+  }
+
+  return true;
+}
+
+async function loadOwnedCosmetics() {
+  const tg = getTelegram();
+
+  if (!tg || !tg.initData) return;
+
+  try {
+    const response = await fetch(
+      "/api/get-player-data?initData=" +
+      encodeURIComponent(tg.initData)
+    );
+
+    const result = await response.json();
+
+    if (!response.ok || !result.success) {
+      throw new Error(result.error || "Cosmetics loading failed");
+    }
+
+    const items = Array.isArray(result.ownedItems)
+      ? result.ownedItems
+      : [];
+
+    ownedCosmetics = new Set(items);
+
+    // Видаляємо з екіпірування предмети,
+    // якими гравець більше не володіє.
+    for (const id of [...equippedCosmetics]) {
+      if (!ownedCosmetics.has(id)) {
+        equippedCosmetics.delete(id);
+      }
+    }
+
+    // Завантажуємо збережені налаштування.
+    const ids = ["elite_skin", "weapon_skin", "fire_effect"];
+
+    for (const id of ids) {
+      if (!ownedCosmetics.has(id)) continue;
+
+      let saved = null;
+
+      try {
+        saved = localStorage.getItem("xros_cosmetic_" + id);
+      } catch (error) {}
+
+      if (saved === null || saved === "true") {
+        equippedCosmetics.add(id);
+      } else {
+        equippedCosmetics.delete(id);
+      }
+    }
+
+    console.log("Owned cosmetics:", [...ownedCosmetics]);
+    console.log("Equipped cosmetics:", [...equippedCosmetics]);
+
+  } catch (error) {
+    console.error("Cosmetics loading error:", error);
+  }
+}
 
 // =====================================
 // BACKGROUND MUSIC — WAV TRACKS
@@ -122,7 +228,6 @@ function getSelectedCharacter() {
   return "sokol";
 }
 
-// Лічильник убитих ворогів кожного типу
 function createRewardCounts() {
   return {
     normal: 0,
@@ -317,7 +422,6 @@ function playSound(
   } catch (error) {}
 }
 
-// Миттєво зупинити всю фонову музику
 function stopMusic() {
   if (musicTransitionTimer) {
     clearInterval(musicTransitionTimer);
@@ -333,7 +437,6 @@ function stopMusic() {
   }
 }
 
-// Плавне перемикання між музичними треками
 function setMusicMode(mode) {
   if (!soundEnabled) return;
 
@@ -409,7 +512,6 @@ function setMusicMode(mode) {
   }, interval);
 }
 
-// Розблокування аудіо після першого дотику на iPhone
 function unlockMenuMusic() {
   if (!soundEnabled) return;
 
@@ -503,8 +605,6 @@ function resetGame() {
 // =====================================
 
 function startGame() {
-  // СОКІЛ — безкоштовний стартовий персонаж.
-  // Якщо персонажа ще не обрано, дозволяємо почати гру з ним.
   if (window.xrosHasSelectedCharacter !== true) {
     window.xrosSelectedCharacter = "sokol";
     window.xrosHasSelectedCharacter = true;
@@ -515,6 +615,9 @@ function startGame() {
       console.warn("Could not save default character:", error);
     }
   }
+
+  // Оновлюємо список предметів перед початком нового раунду.
+  loadOwnedCosmetics();
 
   resetGame();
 
@@ -814,7 +917,8 @@ function shoot() {
     vx: Math.cos(angle) * 520,
     vy: Math.sin(angle) * 520,
     life: 1.2,
-    damage: player.damage
+    damage: player.damage,
+    weaponSkin: isCosmeticEnabled("weapon_skin")
   });
 
   playSound(180, 0.07, "square", 0.025);
@@ -1009,6 +1113,29 @@ function registerKillReward(z) {
 }
 
 // =====================================
+// FIRE EFFECT PARTICLES
+// =====================================
+
+function createFireTrail(x, y, moveX, moveY) {
+  const angle = Math.atan2(moveY, moveX) + Math.PI;
+  const spread = (Math.random() - 0.5) * 1.1;
+  const fireAngle = angle + spread;
+  const speed = 20 + Math.random() * 45;
+
+  particles.push({
+    type: "fire",
+    x: x + (Math.random() - 0.5) * 8,
+    y: y + (Math.random() - 0.5) * 8,
+    vx: Math.cos(fireAngle) * speed,
+    vy: Math.sin(fireAngle) * speed - 12,
+    life: 0.28 + Math.random() * 0.22,
+    maxLife: 0.5,
+    size: 4 + Math.random() * 5,
+    color: Math.random() > 0.5 ? "#ff4b16" : "#ffb52e"
+  });
+}
+
+// =====================================
 // UPDATE
 // =====================================
 
@@ -1022,8 +1149,26 @@ function update(dt) {
   const length = Math.hypot(moveX, moveY);
 
   if (length > 0.05) {
-    player.x += (moveX / Math.max(1, length)) * player.speed * dt;
-    player.y += (moveY / Math.max(1, length)) * player.speed * dt;
+    const normalizedX = moveX / Math.max(1, length);
+    const normalizedY = moveY / Math.max(1, length);
+
+    player.x += normalizedX * player.speed * dt;
+    player.y += normalizedY * player.speed * dt;
+
+    // Вогняний слід позаду персонажа.
+    if (isCosmeticEnabled("fire_effect")) {
+      if (Math.random() < 0.85) {
+        const trailX = player.x - normalizedX * 13;
+        const trailY = player.y - normalizedY * 13;
+
+        createFireTrail(
+          trailX,
+          trailY,
+          normalizedX,
+          normalizedY
+        );
+      }
+    }
   }
 
   player.x = Math.max(player.radius, Math.min(width - player.radius, player.x));
@@ -1181,7 +1326,6 @@ function update(dt) {
 
   zombies = zombies.filter(z => z.hp > 0);
 
-  // Якщо босів більше немає — повертаємо звичайну музику
   const bossIsAlive = zombies.some(z => z.isBoss);
 
   if (!bossIsAlive && musicMode === "boss") {
@@ -1213,6 +1357,7 @@ function createParticles(x, y) {
     const speed = 30 + Math.random() * 100;
 
     particles.push({
+      type: "normal",
       x,
       y,
       vx: Math.cos(angle) * speed,
@@ -1272,22 +1417,18 @@ function drawPlayer() {
   // =====================================
 
   if (character === "sokol") {
-    // Ноги
     ctx.fillStyle = "#263b35";
     ctx.fillRect(-10, -3, 8, 17);
     ctx.fillRect(3, -3, 8, 17);
 
-    // Черевики
     ctx.fillStyle = "#151d1a";
     ctx.fillRect(-11, 10, 9, 5);
     ctx.fillRect(3, 10, 9, 5);
 
-    // Руки
     ctx.fillStyle = "#b17b3d";
     ctx.fillRect(-16, -7, 5, 15);
     ctx.fillRect(11, -7, 5, 15);
 
-    // Корпус
     const body = ctx.createLinearGradient(-12, -12, 12, 12);
     body.addColorStop(0, "#75b89b");
     body.addColorStop(1, "#245b49");
@@ -1297,7 +1438,6 @@ function drawPlayer() {
     ctx.roundRect(-12, -13, 24, 25, 7);
     ctx.fill();
 
-    // Бронежилет
     ctx.fillStyle = "#344d3e";
     ctx.fillRect(-8, -8, 16, 13);
 
@@ -1305,13 +1445,11 @@ function drawPlayer() {
     ctx.fillRect(-6, -6, 4, 5);
     ctx.fillRect(2, -6, 4, 5);
 
-    // Голова
     ctx.fillStyle = "#e5b58b";
     ctx.beginPath();
     ctx.arc(0, -13, 8, 0, Math.PI * 2);
     ctx.fill();
 
-    // Шолом
     ctx.fillStyle = "#3d6449";
     ctx.beginPath();
     ctx.arc(0, -16, 9, Math.PI, Math.PI * 2);
@@ -1331,22 +1469,18 @@ function drawPlayer() {
   // =====================================
 
   if (character === "tin") {
-    // Ноги
     ctx.fillStyle = "#111522";
     ctx.fillRect(-10, -3, 8, 17);
     ctx.fillRect(3, -3, 8, 17);
 
-    // Взуття
     ctx.fillStyle = "#070a12";
     ctx.fillRect(-11, 10, 9, 5);
     ctx.fillRect(3, 10, 9, 5);
 
-    // Руки
     ctx.fillStyle = "#242b3e";
     ctx.fillRect(-16, -8, 6, 16);
     ctx.fillRect(10, -8, 6, 16);
 
-    // Темний корпус
     const body = ctx.createLinearGradient(-12, -12, 12, 12);
     body.addColorStop(0, "#424c70");
     body.addColorStop(1, "#111522");
@@ -1356,21 +1490,17 @@ function drawPlayer() {
     ctx.roundRect(-12, -13, 24, 25, 7);
     ctx.fill();
 
-    // Пояс
     ctx.fillStyle = "#080d19";
     ctx.fillRect(-11, 4, 22, 4);
 
-    // Шарф
     ctx.fillStyle = "#8b263d";
     ctx.fillRect(-8, -4, 16, 4);
 
-    // Голова
     ctx.fillStyle = "#c69a7c";
     ctx.beginPath();
     ctx.arc(0, -13, 8, 0, Math.PI * 2);
     ctx.fill();
 
-    // Капюшон
     ctx.fillStyle = "#171d30";
     ctx.beginPath();
     ctx.arc(0, -15, 11, Math.PI, Math.PI * 2);
@@ -1379,16 +1509,13 @@ function drawPlayer() {
     ctx.closePath();
     ctx.fill();
 
-    // Маска
     ctx.fillStyle = "#080d19";
     ctx.fillRect(-8, -13, 16, 7);
 
-    // Очі
     ctx.fillStyle = "#e8f1ff";
     ctx.fillRect(-5, -11, 3, 2);
     ctx.fillRect(3, -11, 3, 2);
 
-    // Клинок на спині
     ctx.strokeStyle = "#a9c5e8";
     ctx.lineWidth = 2;
     ctx.beginPath();
@@ -1396,7 +1523,6 @@ function drawPlayer() {
     ctx.lineTo(-19, 5);
     ctx.stroke();
 
-    // Зброя
     ctx.fillStyle = "#b6c4d8";
     ctx.fillRect(5, -4, 18, 3);
     ctx.fillStyle = "#111522";
@@ -1408,27 +1534,22 @@ function drawPlayer() {
   // =====================================
 
   if (character === "titan") {
-    // Ноги
     ctx.fillStyle = "#414b59";
     ctx.fillRect(-11, -2, 9, 18);
     ctx.fillRect(3, -2, 9, 18);
 
-    // Важкі черевики
     ctx.fillStyle = "#222a35";
     ctx.fillRect(-13, 11, 11, 6);
     ctx.fillRect(3, 11, 11, 6);
 
-    // Масивні руки
     ctx.fillStyle = "#78899c";
     ctx.fillRect(-19, -10, 9, 19);
     ctx.fillRect(10, -10, 9, 19);
 
-    // Плечова броня
     ctx.fillStyle = "#9caec0";
     ctx.fillRect(-20, -12, 10, 9);
     ctx.fillRect(10, -12, 10, 9);
 
-    // Корпус
     const armor = ctx.createLinearGradient(-15, -15, 15, 15);
     armor.addColorStop(0, "#c2d0df");
     armor.addColorStop(0.5, "#64778d");
@@ -1439,11 +1560,9 @@ function drawPlayer() {
     ctx.roundRect(-15, -14, 30, 29, 6);
     ctx.fill();
 
-    // Центральна пластина
     ctx.fillStyle = "#43566b";
     ctx.fillRect(-9, -9, 18, 17);
 
-    // Емблема
     ctx.fillStyle = "#ffb52e";
     ctx.beginPath();
     ctx.moveTo(0, -7);
@@ -1455,7 +1574,6 @@ function drawPlayer() {
     ctx.closePath();
     ctx.fill();
 
-    // Шолом
     ctx.fillStyle = "#8295aa";
     ctx.beginPath();
     ctx.arc(0, -15, 11, Math.PI, Math.PI * 2);
@@ -1464,11 +1582,9 @@ function drawPlayer() {
     ctx.closePath();
     ctx.fill();
 
-    // Візор
     ctx.fillStyle = "#ffcf65";
     ctx.fillRect(-7, -15, 14, 4);
 
-    // Важка зброя
     ctx.fillStyle = "#b8c5d2";
     ctx.fillRect(7, -5, 19, 7);
     ctx.fillStyle = "#263342";
@@ -1480,11 +1596,9 @@ function drawPlayer() {
   // =====================================
 
   if (character === "phantom") {
-    // Сяйво навколо персонажа
     ctx.shadowColor = "#48f5e4";
     ctx.shadowBlur = 18;
 
-    // Енергетичний плащ
     ctx.fillStyle = "rgba(41, 218, 210, 0.35)";
     ctx.beginPath();
     ctx.moveTo(-10, -10);
@@ -1495,12 +1609,10 @@ function drawPlayer() {
     ctx.closePath();
     ctx.fill();
 
-    // Ноги
     ctx.fillStyle = "#173b4a";
     ctx.fillRect(-9, -2, 7, 16);
     ctx.fillRect(3, -2, 7, 16);
 
-    // Корпус
     const body = ctx.createLinearGradient(-12, -12, 12, 12);
     body.addColorStop(0, "#8afff3");
     body.addColorStop(0.5, "#27b9c5");
@@ -1511,7 +1623,6 @@ function drawPlayer() {
     ctx.roundRect(-12, -13, 24, 26, 7);
     ctx.fill();
 
-    // Енергетичні лінії
     ctx.strokeStyle = "#aafffa";
     ctx.lineWidth = 2;
     ctx.beginPath();
@@ -1520,13 +1631,11 @@ function drawPlayer() {
     ctx.lineTo(7, -5);
     ctx.stroke();
 
-    // Голова
     ctx.fillStyle = "#b9fff8";
     ctx.beginPath();
     ctx.arc(0, -14, 9, 0, Math.PI * 2);
     ctx.fill();
 
-    // Капюшон
     ctx.fillStyle = "#164d66";
     ctx.beginPath();
     ctx.arc(0, -16, 11, Math.PI, Math.PI * 2);
@@ -1535,20 +1644,103 @@ function drawPlayer() {
     ctx.closePath();
     ctx.fill();
 
-    // Світні очі
     ctx.fillStyle = "#ffffff";
     ctx.shadowColor = "#ffffff";
     ctx.shadowBlur = 9;
     ctx.fillRect(-5, -13, 3, 3);
     ctx.fillRect(3, -13, 3, 3);
 
-    // Енергетична зброя
     ctx.shadowColor = "#48f5e4";
     ctx.shadowBlur = 14;
     ctx.fillStyle = "#b5fff8";
     ctx.fillRect(5, -4, 19, 4);
 
     ctx.shadowBlur = 0;
+  }
+
+  // =====================================
+  // ELITE SKIN — ЗОЛОТА БРОНЯ
+  // Працює з будь-яким персонажем.
+  // =====================================
+
+  if (isCosmeticEnabled("elite_skin")) {
+    const pulse = 0.75 + Math.sin(performance.now() / 180) * 0.18;
+
+    ctx.save();
+
+    ctx.shadowColor = "#ffc83d";
+    ctx.shadowBlur = 12 * pulse;
+
+    // Золоте сяйво навколо персонажа.
+    ctx.strokeStyle = `rgba(255, 202, 65, ${0.65 * pulse})`;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 20, 22, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Золоті плечові пластини.
+    ctx.fillStyle = "#d99b24";
+    ctx.strokeStyle = "#fff0a0";
+    ctx.lineWidth = 1.5;
+
+    ctx.beginPath();
+    ctx.roundRect(-19, -11, 8, 7, 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.roundRect(11, -11, 8, 7, 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Золотий знак на корпусі.
+    ctx.fillStyle = "#ffda68";
+    ctx.beginPath();
+    ctx.moveTo(0, -4);
+    ctx.lineTo(4, 0);
+    ctx.lineTo(0, 5);
+    ctx.lineTo(-4, 0);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.restore();
+  }
+
+  // =====================================
+  // WEAPON SKIN — ЗОЛОТА ЗБРОЯ
+  // Працює з будь-яким персонажем.
+  // =====================================
+
+  if (isCosmeticEnabled("weapon_skin")) {
+    ctx.save();
+
+    ctx.shadowColor = "#ffd45b";
+    ctx.shadowBlur = 12;
+
+    // Золотий корпус зброї.
+    const gold = ctx.createLinearGradient(5, -8, 27, 3);
+    gold.addColorStop(0, "#fff0a0");
+    gold.addColorStop(0.45, "#e5ad31");
+    gold.addColorStop(1, "#8e5711");
+
+    ctx.fillStyle = gold;
+    ctx.fillRect(7, -6, 19, 6);
+
+    // Ствол.
+    ctx.fillStyle = "#fff0a0";
+    ctx.fillRect(19, -5, 10, 3);
+
+    // Руків'я.
+    ctx.fillStyle = "#76501d";
+    ctx.fillRect(10, -1, 5, 7);
+
+    // Світіння на кінці ствола.
+    ctx.fillStyle = "#fff6c4";
+    ctx.beginPath();
+    ctx.arc(29, -3.5, 2.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
   }
 
   ctx.restore();
@@ -1868,13 +2060,40 @@ function drawWaveAnnouncement() {
 function draw() {
   drawBackground();
 
+  // Кулі гравця.
   for (const b of bullets) {
-    ctx.fillStyle = "#ffd66b";
-    ctx.beginPath();
-    ctx.arc(b.x, b.y, 4, 0, Math.PI * 2);
-    ctx.fill();
+    if (b.weaponSkin) {
+      const angle = Math.atan2(b.vy, b.vx);
+
+      ctx.save();
+      ctx.translate(b.x, b.y);
+      ctx.rotate(angle);
+
+      ctx.shadowColor = "#ffd45b";
+      ctx.shadowBlur = 12;
+
+      ctx.strokeStyle = "#ffb92e";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(-11, 0);
+      ctx.lineTo(3, 0);
+      ctx.stroke();
+
+      ctx.fillStyle = "#fff0a0";
+      ctx.beginPath();
+      ctx.arc(3, 0, 3, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    } else {
+      ctx.fillStyle = "#ffd66b";
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, 4, 0, Math.PI * 2);
+      ctx.fill();
+    }
   }
 
+  // Ворожі кулі.
   for (const b of enemyBullets) {
     ctx.fillStyle = b.bossShot ? "#aaff45" : "#c77dff";
     ctx.shadowColor = b.bossShot ? "#aaff45" : "#b45cff";
@@ -1897,13 +2116,50 @@ function draw() {
     }
   }
 
+  // Частинки та вогняний слід.
   for (const p of particles) {
-    ctx.globalAlpha = Math.max(0, p.life / 0.6);
-    ctx.fillStyle = "#b8d78a";
+    const maxLife = p.maxLife || 0.6;
+    const alpha = Math.max(0, p.life / maxLife);
 
-    ctx.beginPath();
-    ctx.arc(p.x, p.y, 3, 0, Math.PI * 2);
-    ctx.fill();
+    if (p.type === "fire") {
+      ctx.save();
+
+      ctx.globalAlpha = alpha;
+      ctx.shadowColor = p.color || "#ff6a1a";
+      ctx.shadowBlur = 12;
+
+      ctx.fillStyle = p.color || "#ff6a1a";
+      ctx.beginPath();
+      ctx.arc(
+        p.x,
+        p.y,
+        (p.size || 5) * alpha,
+        0,
+        Math.PI * 2
+      );
+      ctx.fill();
+
+      ctx.fillStyle = "#fff1a8";
+      ctx.globalAlpha = alpha * 0.75;
+      ctx.beginPath();
+      ctx.arc(
+        p.x,
+        p.y,
+        (p.size || 5) * alpha * 0.42,
+        0,
+        Math.PI * 2
+      );
+      ctx.fill();
+
+      ctx.restore();
+    } else {
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = "#b8d78a";
+
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 3, 0, Math.PI * 2);
+      ctx.fill();
+    }
   }
 
   ctx.globalAlpha = 1;
@@ -1967,7 +2223,6 @@ function endGame() {
 
   setMusicMode("defeat");
 
-  // ЄДИНИЙ ЗАПИТ: збереження рекорду, хвилі та нарахування монет
   claimCoins();
 }
 
@@ -1990,7 +2245,9 @@ function gameLoop(timestamp) {
 }
 
 // =====================================
-// LOAD SAVED COINS
+// LOAD SAVED DATA
 // =====================================
 
+loadEquippedCosmetics();
 loadCoins();
+loadOwnedCosmetics();
