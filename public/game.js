@@ -1,3 +1,4 @@
+
 const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
 
@@ -18,12 +19,41 @@ let soundEnabled = true;
 let audio = null;
 let coinsClaimed = false;
 
-// Музика
+// =====================================
+// BACKGROUND MUSIC — WAV TRACKS
+// =====================================
+
 let musicMode = "menu";
-let musicTimer = null;
-let musicStep = 0;
-let musicGain = null;
-let musicNodes = [];
+let musicTransitionTimer = null;
+
+const musicPlayers = {
+  menu: new Audio("/menu.wav"),
+  game: new Audio("/game.wav"),
+  boss: new Audio("/boss.wav"),
+  defeat: new Audio("/defeat.wav")
+};
+
+musicPlayers.menu.loop = true;
+musicPlayers.game.loop = true;
+musicPlayers.boss.loop = true;
+musicPlayers.defeat.loop = false;
+
+musicPlayers.menu.preload = "auto";
+musicPlayers.game.preload = "auto";
+musicPlayers.boss.preload = "auto";
+musicPlayers.defeat.preload = "auto";
+
+musicPlayers.menu.volume = 0;
+musicPlayers.game.volume = 0;
+musicPlayers.boss.volume = 0;
+musicPlayers.defeat.volume = 0;
+
+const musicVolumes = {
+  menu: 0.32,
+  game: 0.38,
+  boss: 0.43,
+  defeat: 0.42
+};
 
 let width = 0;
 let height = 0;
@@ -179,28 +209,8 @@ async function claimCoins() {
 }
 
 // =====================================
-// AUDIO + BACKGROUND MUSIC
+// AUDIO + SOUND EFFECTS
 // =====================================
-
-const musicTracks = {
-  menu: {
-    tempo: 620,
-    volume: 0.13,
-    notes: [110, 164.81, 196, 146.83, 110, 164.81, 220, 196]
-  },
-
-  game: {
-    tempo: 360,
-    volume: 0.11,
-    notes: [82.41, 98, 110, 123.47, 98, 110, 146.83, 123.47]
-  },
-
-  boss: {
-    tempo: 270,
-    volume: 0.14,
-    notes: [55, 65.41, 73.42, 82.41, 65.41, 73.42, 98, 82.41]
-  }
-};
 
 function createAudio() {
   try {
@@ -211,10 +221,6 @@ function createAudio() {
       if (!AudioContextClass) return false;
 
       audio = new AudioContextClass();
-
-      musicGain = audio.createGain();
-      musicGain.gain.value = 0;
-      musicGain.connect(audio.destination);
     }
 
     if (audio.state === "suspended") {
@@ -262,171 +268,107 @@ function playSound(
   } catch (error) {}
 }
 
+// Миттєво зупинити всю фонову музику
 function stopMusic() {
-  if (musicTimer) {
-    clearInterval(musicTimer);
-    musicTimer = null;
+  if (musicTransitionTimer) {
+    clearInterval(musicTransitionTimer);
+    musicTransitionTimer = null;
   }
 
-  if (!audio || !musicGain) return;
-
-  try {
-    musicGain.gain.cancelScheduledValues(audio.currentTime);
-
-    musicGain.gain.setTargetAtTime(
-      0,
-      audio.currentTime,
-      0.25
-    );
-
-    for (const node of musicNodes) {
-      try {
-        node.stop(audio.currentTime + 0.3);
-      } catch (error) {}
-    }
-
-    musicNodes = [];
-  } catch (error) {}
+  for (const track of Object.values(musicPlayers)) {
+    try {
+      track.pause();
+      track.volume = 0;
+      track.currentTime = 0;
+    } catch (error) {}
+  }
 }
 
-function playMusicNote(
-  frequency,
-  duration,
-  volume,
-  type = "sine"
-) {
-  if (!audio || !musicGain || !soundEnabled) return;
-
-  try {
-    const oscillator = audio.createOscillator();
-    const gain = audio.createGain();
-
-    oscillator.type = type;
-
-    oscillator.frequency.setValueAtTime(
-      frequency,
-      audio.currentTime
-    );
-
-    gain.gain.setValueAtTime(0.001, audio.currentTime);
-
-    gain.gain.linearRampToValueAtTime(
-      volume,
-      audio.currentTime + 0.08
-    );
-
-    gain.gain.exponentialRampToValueAtTime(
-      0.001,
-      audio.currentTime + duration
-    );
-
-    oscillator.connect(gain);
-    gain.connect(musicGain);
-
-    oscillator.start();
-    oscillator.stop(audio.currentTime + duration + 0.05);
-
-    musicNodes.push(oscillator);
-
-    if (musicNodes.length > 40) {
-      musicNodes = musicNodes.slice(-20);
-    }
-  } catch (error) {}
-}
-
-function musicBeat() {
-  if (!soundEnabled || !audio) return;
-
-  const track = musicTracks[musicMode];
-
-  if (!track) return;
-
-  const note = track.notes[musicStep % track.notes.length];
-
-  playMusicNote(
-    note,
-    0.7,
-    track.volume,
-    "triangle"
-  );
-
-  if (musicStep % 4 === 0) {
-    playMusicNote(
-      note / 2,
-      1.5,
-      track.volume * 0.65,
-      "sine"
-    );
-  }
-
-  if (musicMode === "game" && musicStep % 2 === 0) {
-    playMusicNote(
-      42,
-      0.12,
-      0.035,
-      "sawtooth"
-    );
-  }
-
-  if (musicMode === "boss") {
-    playMusicNote(
-      38,
-      0.16,
-      0.055,
-      "sawtooth"
-    );
-  }
-
-  musicStep++;
-}
-
+// Плавне перемикання між музичними треками
 function setMusicMode(mode) {
   if (!soundEnabled) return;
 
-  if (mode === "defeat") {
-    stopMusic();
+  const targetTrack = musicPlayers[mode];
 
-    if (createAudio()) {
-      playSound(110, 0.7, "sawtooth", 0.07);
-      playSound(82, 1.1, "sine", 0.05);
+  if (!targetTrack) return;
+
+  if (musicMode === mode) {
+    if (targetTrack.paused && mode !== "defeat") {
+      targetTrack.play().catch(error => {
+        console.warn("Music playback blocked:", error);
+      });
     }
-
-    musicMode = "defeat";
     return;
   }
 
-  if (!musicTracks[mode]) return;
-
-  if (musicMode === mode && musicTimer) return;
-
-  stopMusic();
-
-  if (!createAudio()) return;
+  if (musicTransitionTimer) {
+    clearInterval(musicTransitionTimer);
+    musicTransitionTimer = null;
+  }
 
   musicMode = mode;
-  musicStep = 0;
 
-  musicGain.gain.cancelScheduledValues(audio.currentTime);
+  if (mode === "defeat") {
+    targetTrack.loop = false;
+    targetTrack.currentTime = 0;
+  } else {
+    targetTrack.loop = true;
+  }
 
-  musicGain.gain.setTargetAtTime(
-    0.8,
-    audio.currentTime,
-    0.8
-  );
+  try {
+    targetTrack.play().catch(error => {
+      console.warn("Music playback blocked:", error);
+    });
+  } catch (error) {
+    console.warn("Music playback error:", error);
+  }
 
-  musicBeat();
+  const startVolumes = {};
 
-  musicTimer = setInterval(
-    musicBeat,
-    musicTracks[mode].tempo
-  );
+  for (const [name, track] of Object.entries(musicPlayers)) {
+    startVolumes[name] = track.volume;
+  }
+
+  const duration = 900;
+  const interval = 40;
+  let elapsed = 0;
+
+  musicTransitionTimer = setInterval(() => {
+    elapsed += interval;
+
+    const progress = Math.min(1, elapsed / duration);
+
+    for (const [name, track] of Object.entries(musicPlayers)) {
+      const targetVolume =
+        name === mode ? musicVolumes[name] : 0;
+
+      const startVolume = startVolumes[name];
+
+      track.volume =
+        startVolume + (targetVolume - startVolume) * progress;
+
+      if (progress >= 1 && name !== mode) {
+        track.pause();
+        track.volume = 0;
+      }
+    }
+
+    if (progress >= 1) {
+      clearInterval(musicTransitionTimer);
+      musicTransitionTimer = null;
+    }
+  }, interval);
 }
 
+// Розблокування аудіо після першого дотику на iPhone
 function unlockMenuMusic() {
-  if (!soundEnabled || running) return;
+  if (!soundEnabled) return;
 
   createAudio();
-  setMusicMode("menu");
+
+  if (!running && musicMode !== "defeat") {
+    setMusicMode("menu");
+  }
 }
 
 document.addEventListener(
@@ -516,11 +458,8 @@ function startGame() {
   lastTime = performance.now();
 
   if (soundEnabled) {
+    createAudio();
     setMusicMode("game");
-  }
-
-  if (audio && audio.state === "suspended") {
-    audio.resume();
   }
 
   requestAnimationFrame(gameLoop);
@@ -551,7 +490,9 @@ soundButton.addEventListener("click", () => {
 
   if (running) {
     setMusicMode(bossIsAlive ? "boss" : "game");
-  } else if (musicMode !== "defeat") {
+  } else if (musicMode === "defeat") {
+    setMusicMode("defeat");
+  } else {
     setMusicMode("menu");
   }
 
