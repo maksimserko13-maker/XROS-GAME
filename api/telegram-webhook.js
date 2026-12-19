@@ -8,6 +8,8 @@ const PRODUCTS = {
   fire_effect: 50
 };
 
+const GAME_URL = "https://xros-game.vercel.app";
+
 function verifyWebhookSecret(req) {
   const expected = process.env.TELEGRAM_WEBHOOK_SECRET;
   const received = req.headers["x-telegram-bot-api-secret-token"];
@@ -20,27 +22,45 @@ function verifyWebhookSecret(req) {
   return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
 
-async function sendTelegramMessage(chatId, text) {
-  const token = process.env.TELEGRAM_BOT_TOKEN;
-
+async function telegram(method, body) {
   const response = await fetch(
-    `https://api.telegram.org/bot${token}/sendMessage`,
+    `https://api.telegram.org/bot${process.env.TELEGRAM_BOT_TOKEN}/${method}`,
     {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        chat_id: chatId,
-        text
-      })
+      body: JSON.stringify(body)
     }
   );
 
   const result = await response.json();
 
   if (!response.ok || !result.ok) {
-    throw new Error("Telegram message failed");
+    throw new Error("Telegram API error: " + JSON.stringify(result));
   }
+
+  return result;
 }
+
+async function sendMessage(chatId, text, replyMarkup) {
+  return telegram("sendMessage", {
+    chat_id: chatId,
+    text,
+    ...(replyMarkup ? { reply_markup: replyMarkup } : {})
+  });
+}
+
+const MAIN_MENU = {
+  keyboard: [
+    [{ text: "🎮 Відкрити гру", web_app: { url: GAME_URL } }],
+    [
+      { text: "🛒 Магазин" },
+      { text: "💰 Баланс" }
+    ],
+    [{ text: "🏆 Рейтинг" }]
+  ],
+  resize_keyboard: true,
+  is_persistent: true
+};
 
 module.exports = async (req, res) => {
   if (req.method !== "POST") {
@@ -54,7 +74,7 @@ module.exports = async (req, res) => {
   try {
     const update = req.body || {};
 
-    // Перевірка оплати перед завершенням.
+    // Перевірка платежу Telegram Stars.
     if (update.pre_checkout_query) {
       const query = update.pre_checkout_query;
       const parts = String(query.invoice_payload || "").split(":");
@@ -93,26 +113,13 @@ module.exports = async (req, res) => {
         );
       }
 
-      const response = await fetch(
-        `https://api.telegram.org/bot${process.env.TELEGRAM_BOT_TOKEN}/answerPreCheckoutQuery`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            pre_checkout_query_id: query.id,
-            ok: valid,
-            ...(!valid ? {
-              error_message: "Замовлення недійсне. Спробуйте ще раз."
-            } : {})
-          })
-        }
-      );
-
-      const result = await response.json();
-
-      if (!response.ok || !result.ok) {
-        throw new Error("Pre-checkout response failed");
-      }
+      await telegram("answerPreCheckoutQuery", {
+        pre_checkout_query_id: query.id,
+        ok: valid,
+        ...(!valid ? {
+          error_message: "Замовлення недійсне. Спробуйте ще раз."
+        } : {})
+      });
 
       return res.status(200).json({ ok: true });
     }
@@ -179,20 +186,62 @@ module.exports = async (req, res) => {
       return res.status(200).json({ ok: true });
     }
 
-    // Команда START.
+    // Обробка повідомлень і меню.
     if (update.message?.text) {
       const chatId = update.message.chat.id;
       const message = update.message.text.trim();
 
       if (message.startsWith("/start")) {
-        await sendTelegramMessage(
+        await sendMessage(
           chatId,
-          "🧟 Вітаємо у XROS GAMES — Zombie Survival!\n\nГотуйся до виживання. 🎮\n\nНатисни Play у грі, щоб почати!"
+          "🧟 Вітаємо у XROS GAMES — Zombie Survival!\n\n🎮 Твоя пригода починається тут.\n\nОбирай потрібний розділ у меню нижче!",
+          MAIN_MENU
+        );
+      } else if (message === "🛒 Магазин") {
+        await sendMessage(
+          chatId,
+          "🛒 МАГАЗИН XROS GAMES\n\nВідкрий гру, щоб переглянути доступні предмети та покупки.",
+          {
+            inline_keyboard: [[
+              { text: "🎮 Відкрити гру", web_app: { url: GAME_URL } }
+            ]]
+          }
+        );
+      } else if (message === "💰 Баланс") {
+        await sendMessage(
+          chatId,
+          "💰 Щоб переглянути свій баланс монет, відкрий гру.",
+          {
+            inline_keyboard: [[
+              { text: "🎮 Відкрити гру", web_app: { url: GAME_URL } }
+            ]]
+          }
+        );
+      } else if (message === "🏆 Рейтинг") {
+        await sendMessage(
+          chatId,
+          "🏆 РЕЙТИНГ ГРАВЦІВ\n\nТаблицю рекордів можна буде переглянути у грі.",
+          {
+            inline_keyboard: [[
+              { text: "🎮 Відкрити гру", web_app: { url: GAME_URL } }
+            ]]
+          }
+        );
+      } else if (message === "🎮 Відкрити гру") {
+        await sendMessage(
+          chatId,
+          "🎮 Натисни кнопку нижче, щоб перейти до XROS GAMES.",
+          {
+            inline_keyboard: [[
+              { text: "ЗАПУСТИТИ ГРУ", web_app: { url: GAME_URL } }
+            ]]
+          }
         );
       } else {
-        await sendTelegramMessage(
+        await sendMessage(
           chatId,
-          "🎮 XROS GAMES — Zombie Survival\n\nНапиши /start, щоб відкрити привітання."
+          "🎮 Обери потрібний розділ у меню нижче.",
+          MAIN_MENU
         );
       }
 
