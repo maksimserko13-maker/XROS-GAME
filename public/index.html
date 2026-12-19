@@ -12,21 +12,25 @@
 
   <style>
     #menu h2 {
-      font-family: 'Orbitron', sans-serif;
-      font-size: 22px;
-      font-weight: 900;
-      white-space: nowrap;
-      color: #e8edf2 !important;
-      text-shadow: 0 0 8px #dce5ee88, 0 0 18px #aab9c866;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      margin: 0 auto 8px;
+      cursor: pointer;
+      line-height: 1;
     }
 
     #menu h2::after { content: none !important; }
 
-    #menu h2 .logo-xros,
-    #menu h2 .logo-games {
-      color: #e8edf2 !important;
-      text-shadow: 0 0 8px #dce5ee88, 0 0 18px #aab9c866;
-      animation: none !important;
+    .brand-logo-image {
+      display: block;
+      width: 210px;
+      max-width: 62vw;
+      height: auto;
+      object-fit: contain;
+      filter: drop-shadow(0 0 12px #ff252555);
+      pointer-events: none;
     }
 
     #bottomMenu .menu-icon {
@@ -259,18 +263,16 @@
       top: calc(env(safe-area-inset-top, 0px) + 18px);
       left: calc(env(safe-area-inset-left, 0px) + 16px);
       z-index: 5;
-      font-family: 'Orbitron', sans-serif;
-      font-size: 17px;
-      font-weight: 900;
-      letter-spacing: 1.5px;
-      white-space: nowrap;
-      color: #e8edf2;
-      text-shadow: 0 0 8px #dce5ee88, 0 0 18px #aab9c866;
+      width: 125px;
+      cursor: default;
     }
 
-    .loading-logo span {
-      color: #e8edf2;
-      text-shadow: 0 0 8px #dce5ee88, 0 0 18px #aab9c866;
+    .loading-logo img {
+      display: block;
+      width: 100%;
+      height: auto;
+      object-fit: contain;
+      filter: drop-shadow(0 0 8px #ff252566);
     }
 
     .loading-content {
@@ -433,7 +435,9 @@
     <div class="loading-smoke two"></div>
     <div class="loading-embers" id="loadingEmbers"></div>
 
-    <div class="loading-logo">XROS <span>GAMES</span></div>
+    <div class="loading-logo">
+      <img src="./xros-logo.jpg" alt="XROS GAMES STUDIO">
+    </div>
 
     <div class="loading-content">
       <div class="loading-line"></div>
@@ -454,7 +458,9 @@
   </div>
 
   <div id="menu">
-    <h2><span class="logo-xros">XROS</span> <span class="logo-games">GAMES</span></h2>
+    <h2>
+      <img class="brand-logo-image" src="./xros-logo.jpg" alt="XROS GAMES STUDIO">
+    </h2>
     <h3>ZOMBIE SURVIVAL</h3>
 
     <button id="start">ГРАТИ</button>
