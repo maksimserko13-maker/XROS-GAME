@@ -395,7 +395,7 @@
 
     try {
       const response = await fetch(
-        "/api/get-upgrades?initData=" + encodeURIComponent(tg.initData)
+        "/api/get-player-data?initData=" + encodeURIComponent(tg.initData)
       );
 
       const result = await response.json();
