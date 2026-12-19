@@ -107,7 +107,7 @@ module.exports = async (req, res) => {
   try {
     const update = req.body || {};
 
-    // Натискання кнопки покупки.
+    // ПОКУПКА ТОВАРУ
     if (update.callback_query) {
       const query = update.callback_query;
       const chatId = query.message?.chat?.id;
@@ -187,7 +187,7 @@ module.exports = async (req, res) => {
       return res.status(200).json({ ok: true });
     }
 
-    // Перевірка платежу Telegram Stars.
+    // ПЕРЕВІРКА ПЛАТЕЖУ
     if (update.pre_checkout_query) {
       const query = update.pre_checkout_query;
       const parts = String(query.invoice_payload || "").split(":");
@@ -234,7 +234,7 @@ module.exports = async (req, res) => {
       return res.status(200).json({ ok: true });
     }
 
-    // Підтвердження успішної оплати.
+    // УСПІШНА ОПЛАТА
     if (update.message?.successful_payment) {
       const payment = update.message.successful_payment;
       const telegramId = String(update.message.from.id);
@@ -302,7 +302,7 @@ module.exports = async (req, res) => {
       return res.status(200).json({ ok: true });
     }
 
-    // Команди та меню.
+    // КОМАНДИ ТА МЕНЮ
     if (update.message?.text) {
       const chatId = update.message.chat.id;
       const telegramId = String(update.message.from.id);
@@ -336,7 +336,7 @@ module.exports = async (req, res) => {
 
           await sendMessage(
             chatId,
-            "❌ Не вдалося отримати баланс. Спробуй трохи пізніше."
+            "❌ Не вдалося отримати баланс. Спробуй пізніше."
           );
 
         } else if (!player) {
@@ -351,27 +351,68 @@ module.exports = async (req, res) => {
           );
 
         } else {
-          const coins = Number(player.coins) || 0;
-
           await sendMessage(
             chatId,
             "💰 ТВОЇ МОНЕТИ XROS GAMES\n\n" +
-            "🪙 Баланс: " + coins.toLocaleString("uk-UA") + " монет\n\n" +
-            "🎮 Продовжуй виживати та заробляти монети!",
+            "🪙 Баланс: " +
+            (Number(player.coins) || 0).toLocaleString("uk-UA") +
+            " монет\n\n🎮 Продовжуй виживати та заробляти монети!",
             MAIN_MENU
           );
         }
 
       } else if (message === "🏆 Рейтинг") {
-        await sendMessage(
-          chatId,
-          "🏆 РЕЙТИНГ ГРАВЦІВ\n\nТаблиця рекордів доступна у грі.",
-          {
-            inline_keyboard: [[
-              { text: "🎮 Відкрити гру", web_app: { url: GAME_URL } }
-            ]]
-          }
-        );
+        const supabase = getSupabase();
+
+        const { data: players, error } = await supabase
+          .from("leaderboard")
+          .select("username, score, coins")
+          .order("score", { ascending: false })
+          .order("coins", { ascending: false })
+          .limit(10);
+
+        if (error) {
+          console.error("Leaderboard error:", error.message);
+
+          await sendMessage(
+            chatId,
+            "❌ Не вдалося завантажити рейтинг. Спробуй пізніше."
+          );
+
+        } else if (!players || players.length === 0) {
+          await sendMessage(
+            chatId,
+            "🏆 РЕЙТИНГ XROS GAMES\n\nПоки що гравців немає. Будь першим!",
+            MAIN_MENU
+          );
+
+        } else {
+          const ranking = players.map((player, index) => {
+            const name = player.username || "Гравець";
+            const score = Number(player.score) || 0;
+            const coins = Number(player.coins) || 0;
+
+            const medal = [
+              "🥇",
+              "🥈",
+              "🥉"
+            ][index] || `${index + 1}.`;
+
+            return (
+              medal + " " + name + "\n" +
+              "   🏆 Рекорд: " + score.toLocaleString("uk-UA") + "\n" +
+              "   🪙 Монети: " + coins.toLocaleString("uk-UA")
+            );
+          }).join("\n\n");
+
+          await sendMessage(
+            chatId,
+            "🏆 ТОП-10 ГРАВЦІВ XROS GAMES\n\n" +
+            ranking +
+            "\n\n🎮 Грай, заробляй монети та потрапляй у ТОП!",
+            MAIN_MENU
+          );
+        }
 
       } else if (message === "🎮 Відкрити гру") {
         await sendMessage(
