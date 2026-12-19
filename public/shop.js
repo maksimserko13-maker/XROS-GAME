@@ -39,6 +39,7 @@
   ];
 
   let levels = { damage: 0, fire_rate: 0, speed: 0, health: 0 };
+  let ownedItems = [];
   let shopReady = false;
   let purchasing = false;
 
@@ -287,6 +288,19 @@
       background: linear-gradient(135deg,#a87820,#e2ad3e);
     }
 
+    .premiumOwned {
+      width: 100%;
+      border: 1px solid #54d98a;
+      border-radius: 8px;
+      padding: 11px;
+      background: linear-gradient(135deg,#145b35,#218b50);
+      color: #ffffff;
+      font-weight: bold;
+      font-size: 14px;
+      box-shadow: 0 0 12px #35d87933;
+      cursor: default;
+    }
+
     #pauseButton {
       display: none;
       position: fixed;
@@ -497,10 +511,16 @@
       price.textContent = `⭐ ${product.price} Telegram Stars`;
 
       const buy = document.createElement("button");
-      buy.className = "premiumBuy";
-      buy.textContent = "ПЕРЕЙТИ ДО ПОКУПКИ";
 
-      buy.addEventListener("click", openBotShop);
+      if (ownedItems.includes(product.id)) {
+        buy.className = "premiumOwned";
+        buy.textContent = "✅ ОТРИМАНО";
+        buy.disabled = true;
+      } else {
+        buy.className = "premiumBuy";
+        buy.textContent = "ПЕРЕЙТИ ДО ПОКУПКИ";
+        buy.addEventListener("click", openBotShop);
+      }
 
       item.append(name, description, price, buy);
       items.appendChild(item);
@@ -528,6 +548,11 @@
 
       levels = { ...levels, ...result.upgrades };
       coins = Number(result.coins || 0);
+
+      // ЗАВАНТАЖУЄМО ПРЕДМЕТИ, ВИДАНІ АДМІНКОЮ АБО КУПЛЕНІ ЧЕРЕЗ БОТА
+      ownedItems = Array.isArray(result.ownedItems)
+        ? result.ownedItems
+        : [];
 
       if (typeof updateHUD === "function") updateHUD();
 
