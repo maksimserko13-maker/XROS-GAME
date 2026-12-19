@@ -45,6 +45,18 @@ function verifyTelegramData(initData) {
   }
 }
 
+const REWARDS = {
+  normal: 2,
+  fast: 3,
+  armored: 5,
+  ranged: 6,
+  normalBoss: 0,
+  mutant: 50,
+  armoredBoss: 100,
+  toxicBoss: 200,
+  finalBoss: 500
+};
+
 module.exports = async (req, res) => {
   try {
     const isGet = req.method === "GET";
@@ -71,7 +83,6 @@ module.exports = async (req, res) => {
 
     const telegramId = String(user.id);
 
-    // ЗАВАНТАЖЕННЯ БАЛАНСУ ТА ПРОГРЕСУ
     if (isGet) {
       const { data, error } = await supabase
         .from("leaderboard")
@@ -88,8 +99,7 @@ module.exports = async (req, res) => {
       });
     }
 
-    // НАРАХУВАННЯ МОНЕТ І ЗБЕРЕЖЕННЯ ХВИЛІ
-    const { runId, score, wave } = req.body || {};
+    const { runId, score, wave, rewards } = req.body || {};
 
     if (
       typeof runId !== "string" ||
@@ -99,16 +109,34 @@ module.exports = async (req, res) => {
       score > 1000000 ||
       !Number.isSafeInteger(wave) ||
       wave < 1 ||
-      wave > 10000
+      wave > 10000 ||
+      !rewards ||
+      typeof rewards !== "object" ||
+      Array.isArray(rewards)
     ) {
       return res.status(400).json({ error: "Invalid data" });
     }
 
-    const username = user.username
+    for (const key of Object.keys(REWARDS)) {
+      if (
+        !Number.isSafeInteger(rewards[key]) ||
+        rewards[key] < 0 ||
+        rewards[key] > 100000
+      ) {
+        return res.status(400).json({
+          error: `Invalid reward count: ${key}`
+        });
+      }
+    }
+
+    const coinsAwarded = Object.keys(REWARDS).reduce(
+      (total, key) => total + rewards[key] * REWARDS[key],
+      0
+    );
+
+    const displayName = user.username
       ? `@${user.username}`
       : user.first_name || "Гравець";
-
-    const coinsAwarded = Math.floor(score / 20);
 
     const { error: runError } = await supabase
       .from("game_runs")
@@ -140,7 +168,7 @@ module.exports = async (req, res) => {
         .from("leaderboard")
         .insert({
           telegram_id: telegramId,
-          username,
+          user: displayName,
           score,
           coins: coinsAwarded,
           highest_wave: wave
@@ -151,7 +179,7 @@ module.exports = async (req, res) => {
       const { error } = await supabase
         .from("leaderboard")
         .update({
-          username,
+          user: displayName,
           score: Math.max(Number(existing.score || 0), score),
           coins: Number(existing.coins || 0) + coinsAwarded,
           highest_wave: Math.max(
