@@ -197,7 +197,7 @@ module.exports = async (req, res) => {
       });
     }
 
-    // ЗАВАНТАЖЕННЯ ПЕРСОНАЖІВ
+    // ЗАВАНТАЖЕННЯ ПЕРСОНАЖІВ І ПРЕДМЕТІВ
     if (req.method === "POST") {
       const [ownedResult, playerResult] = await Promise.all([
         supabase
@@ -241,12 +241,13 @@ module.exports = async (req, res) => {
           titan: owned.includes("titan"),
           phantom: owned.includes("phantom_character")
         },
+        ownedItems: owned,
         coins: playerResult.data.coins
       });
     }
 
-    // БАЛАНС І ПОКРАЩЕННЯ МАГАЗИНУ
-    const [balanceResult, upgradesResult] = await Promise.all([
+    // БАЛАНС, ПОКРАЩЕННЯ ТА ВИДАНІ ПРЕДМЕТИ
+    const [balanceResult, upgradesResult, ownedResult] = await Promise.all([
       supabase
         .from("leaderboard")
         .select("coins")
@@ -257,12 +258,23 @@ module.exports = async (req, res) => {
         .from("player_upgrades")
         .select("damage, fire_rate, speed, health")
         .eq("telegram_id", telegramId)
-        .maybeSingle()
+        .maybeSingle(),
+
+      supabase
+        .from("player_exclusives")
+        .select("item_id")
+        .eq("telegram_id", telegramId)
     ]);
 
-    if (balanceResult.error || upgradesResult.error) {
+    if (
+      balanceResult.error ||
+      upgradesResult.error ||
+      ownedResult.error
+    ) {
       throw new Error("Database read failed");
     }
+
+    const ownedItems = (ownedResult.data || []).map(item => item.item_id);
 
     return res.status(200).json({
       success: true,
@@ -272,7 +284,8 @@ module.exports = async (req, res) => {
         fire_rate: 0,
         speed: 0,
         health: 0
-      }
+      },
+      ownedItems
     });
 
   } catch (error) {
