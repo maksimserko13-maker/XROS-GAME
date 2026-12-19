@@ -13,10 +13,16 @@
   <style>
     #menu h2 {
       display: flex;
-      align-items: center;
-      justify-content: center;
-      width: 100%;
-      margin: 0 auto 8px;
+      align-items: flex-start;
+      justify-content: flex-start;
+      position: absolute;
+      top: calc(env(safe-area-inset-top, 0px) + 10px);
+      left: calc(env(safe-area-inset-left, 0px) + 12px);
+      width: 110px;
+      height: auto;
+      margin: 0;
+      padding: 0;
+      z-index: 10;
       cursor: pointer;
       line-height: 1;
     }
@@ -25,11 +31,13 @@
 
     .brand-logo-image {
       display: block;
-      width: 210px;
-      max-width: 62vw;
+      width: 110px;
+      max-width: 30vw;
       height: auto;
       object-fit: contain;
-      filter: drop-shadow(0 0 12px #ff252555);
+      background: transparent;
+      mix-blend-mode: multiply;
+      filter: drop-shadow(0 0 8px #ff252555);
       pointer-events: none;
     }
 
