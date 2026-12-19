@@ -17,6 +17,11 @@ const PRODUCTS = {
     title: "Вогняна аура",
     description: "Ексклюзивний ефект персонажа",
     price: 50
+  },
+  phantom_character: {
+    title: "Персонаж ФАНТОМ",
+    description: "Ексклюзивний персонаж XROS GAMES",
+    price: 100
   }
 };
 
@@ -91,7 +96,8 @@ const SHOP_MENU = {
   inline_keyboard: [
     [{ text: "🧥 Elite Skin — 100 ⭐", callback_data: "buy:elite_skin" }],
     [{ text: "🔫 Weapon Skin — 75 ⭐", callback_data: "buy:weapon_skin" }],
-    [{ text: "🔥 Fire Effect — 50 ⭐", callback_data: "buy:fire_effect" }]
+    [{ text: "🔥 Fire Effect — 50 ⭐", callback_data: "buy:fire_effect" }],
+    [{ text: "👤 ФАНТОМ — 100 ⭐", callback_data: "buy:phantom_character" }]
   ]
 };
 
@@ -117,7 +123,7 @@ module.exports = async (req, res) => {
 
       await telegram("answerCallbackQuery", {
         callback_query_id: query.id,
-        text: product ? "Створюємо рахунок..." : "Невідомий товар."
+        text: product ? "Перевіряємо товар..." : "Невідомий товар."
       });
 
       if (!product || !chatId || !query.data?.startsWith("buy:")) {
@@ -125,6 +131,34 @@ module.exports = async (req, res) => {
       }
 
       const supabase = getSupabase();
+
+      // ПЕРЕВІРЯЄМО, ЧИ ТОВАР ВЖЕ ПРИДБАНИЙ
+      const { data: existingItem, error: existingError } = await supabase
+        .from("player_exclusives")
+        .select("item_id")
+        .eq("telegram_id", telegramId)
+        .eq("item_id", itemId)
+        .maybeSingle();
+
+      if (existingError) {
+        console.error("Exclusive lookup error:", existingError.message);
+
+        await sendMessage(
+          chatId,
+          "❌ Не вдалося перевірити твої покупки. Спробуй пізніше."
+        );
+
+        return res.status(200).json({ ok: true });
+      }
+
+      if (existingItem) {
+        await sendMessage(
+          chatId,
+          "✅ Ти вже маєш цей товар!\n\n🎁 " + product.title
+        );
+
+        return res.status(200).json({ ok: true });
+      }
 
       const payload = [
         "xros",
@@ -221,13 +255,24 @@ module.exports = async (req, res) => {
           data.currency === "XTR" &&
           data.status === "pending"
         );
+
+        if (valid) {
+          const { data: owned, error: ownedError } = await supabase
+            .from("player_exclusives")
+            .select("item_id")
+            .eq("telegram_id", telegramId)
+            .eq("item_id", itemId)
+            .maybeSingle();
+
+          valid = !ownedError && !owned;
+        }
       }
 
       await telegram("answerPreCheckoutQuery", {
         pre_checkout_query_id: query.id,
         ok: valid,
         ...(!valid ? {
-          error_message: "Замовлення недійсне. Спробуйте ще раз."
+          error_message: "Замовлення недійсне або товар уже придбаний."
         } : {})
       });
 
@@ -296,7 +341,8 @@ module.exports = async (req, res) => {
         "✅ ОПЛАТА УСПІШНА!\n\n" +
         "🎁 Товар: " + product.title + "\n" +
         "⭐ Сплачено: " + product.price + " Stars\n\n" +
-        "Дякуємо за підтримку XROS GAMES!"
+        "Товар додано до твого профілю XROS GAMES!\n\n" +
+        "Дякуємо за підтримку!"
       );
 
       return res.status(200).json({ ok: true });
