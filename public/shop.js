@@ -21,19 +21,19 @@
     {
       id: "elite_skin",
       name: "🧥 ELITE SKIN",
-      description: "Ексклюзивний скін XROS GAMES",
+      description: "Золота броня та сяйво персонажа",
       price: 100
     },
     {
       id: "weapon_skin",
       name: "🔫 WEAPON SKIN",
-      description: "Особливий вигляд зброї",
+      description: "Золота зброя та особливі кулі",
       price: 75
     },
     {
       id: "fire_effect",
       name: "🔥 FIRE EFFECT",
-      description: "Ексклюзивний вогняний ефект",
+      description: "Вогняний слід під час руху",
       price: 50
     }
   ];
@@ -301,6 +301,54 @@
       cursor: default;
     }
 
+    .cosmeticSectionTitle {
+      text-align: center;
+      color: #80eaff;
+      font-size: 17px;
+      font-weight: bold;
+      letter-spacing: 1px;
+      margin: 24px 0 8px;
+      text-shadow: 0 0 10px #39cfff66;
+    }
+
+    .cosmeticInfo {
+      text-align: center;
+      color: #aebdc8;
+      font-size: 12px;
+      line-height: 1.5;
+      margin-bottom: 13px;
+    }
+
+    .cosmeticToggle {
+      width: 100%;
+      padding: 12px;
+      border: 1px solid #3c9bb2;
+      border-radius: 9px;
+      color: white;
+      font-weight: bold;
+      font-size: 14px;
+      background: linear-gradient(135deg,#17465a,#176e80);
+      box-shadow: 0 0 10px #25c9ff22;
+    }
+
+    .cosmeticToggle.isOff {
+      border-color: #777;
+      background: linear-gradient(135deg,#34383d,#202328);
+      color: #c0c5ca;
+      box-shadow: none;
+    }
+
+    .cosmeticToggle:active {
+      transform: scale(.98);
+    }
+
+    .cosmeticNotOwned {
+      color: #999;
+      font-size: 12px;
+      text-align: center;
+      padding: 12px;
+    }
+
     #pauseButton {
       display: none;
       position: fixed;
@@ -441,6 +489,43 @@
     }
   }
 
+  // Читаємо збережений стан ефекту.
+  function isCosmeticEquipped(id) {
+    try {
+      const saved = localStorage.getItem("xros_cosmetic_" + id);
+      return saved !== "false";
+    } catch (error) {
+      return true;
+    }
+  }
+
+  // Зберігаємо стан ефекту.
+  function saveCosmeticState(id, enabled) {
+    try {
+      localStorage.setItem("xros_cosmetic_" + id, String(enabled));
+    } catch (error) {
+      console.warn("Could not save cosmetic setting:", error);
+    }
+  }
+
+  function toggleCosmetic(id) {
+    if (!ownedItems.includes(id)) {
+      message.textContent = "❌ Ти ще не маєш цього предмета.";
+      return;
+    }
+
+    const currentlyEnabled = isCosmeticEquipped(id);
+    const newState = !currentlyEnabled;
+
+    saveCosmeticState(id, newState);
+
+    message.textContent = newState
+      ? "✅ Ефект увімкнено. Застосуємо під час наступного запуску гри."
+      : "Ефект вимкнено. Зміна застосовується під час наступного запуску гри.";
+
+    updateShop();
+  }
+
   function updateShop() {
     balance.textContent = `🪙 ${Number(coins || 0)}`;
     items.innerHTML = "";
@@ -525,6 +610,59 @@
       item.append(name, description, price, buy);
       items.appendChild(item);
     }
+
+    // МОЇ ЕФЕКТИ — ПЕРЕМИКАЧІ
+    const cosmeticTitle = document.createElement("div");
+    cosmeticTitle.className = "cosmeticSectionTitle";
+    cosmeticTitle.textContent = "✨ МОЇ ЕФЕКТИ ✨";
+    items.appendChild(cosmeticTitle);
+
+    const cosmeticInfo = document.createElement("div");
+    cosmeticInfo.className = "cosmeticInfo";
+    cosmeticInfo.textContent =
+      "Вмикай або вимикай свої ефекти незалежно від обраного персонажа.";
+    items.appendChild(cosmeticInfo);
+
+    for (const product of premiumItems) {
+      const item = document.createElement("div");
+      item.className = "shopItem";
+
+      const name = document.createElement("div");
+      name.className = "shopName";
+      name.textContent = product.name;
+
+      const description = document.createElement("div");
+      description.className = "shopDescription";
+      description.textContent = product.description;
+
+      item.append(name, description);
+
+      if (ownedItems.includes(product.id)) {
+        const enabled = isCosmeticEquipped(product.id);
+        const toggle = document.createElement("button");
+
+        toggle.className = enabled
+          ? "cosmeticToggle"
+          : "cosmeticToggle isOff";
+
+        toggle.textContent = enabled
+          ? "🟢 УВІМКНЕНО — ВИМКНУТИ"
+          : "⚫ ВИМКНЕНО — УВІМКНУТИ";
+
+        toggle.addEventListener("click", () => {
+          toggleCosmetic(product.id);
+        });
+
+        item.appendChild(toggle);
+      } else {
+        const notOwned = document.createElement("div");
+        notOwned.className = "cosmeticNotOwned";
+        notOwned.textContent = "🔒 Спочатку потрібно отримати цей предмет.";
+        item.appendChild(notOwned);
+      }
+
+      items.appendChild(item);
+    }
   }
 
   async function loadUpgrades() {
@@ -549,7 +687,6 @@
       levels = { ...levels, ...result.upgrades };
       coins = Number(result.coins || 0);
 
-      // ЗАВАНТАЖУЄМО ПРЕДМЕТИ, ВИДАНІ АДМІНКОЮ АБО КУПЛЕНІ ЧЕРЕЗ БОТА
       ownedItems = Array.isArray(result.ownedItems)
         ? result.ownedItems
         : [];
