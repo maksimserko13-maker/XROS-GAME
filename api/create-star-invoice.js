@@ -1,3 +1,4 @@
+
 const crypto = require("crypto");
 const { createClient } = require("@supabase/supabase-js");
 
@@ -62,6 +63,11 @@ const PRODUCTS = {
     title: "Вогняна аура",
     description: "Ексклюзивний ефект персонажа",
     price: 50
+  },
+  phantom_character: {
+    title: "Персонаж ФАНТОМ",
+    description: "Ексклюзивний персонаж XROS GAMES",
+    price: 100
   }
 };
 
@@ -135,7 +141,6 @@ module.exports = async (req, res) => {
       crypto.randomUUID()
     ].join(":");
 
-    // Спочатку створюємо pending-замовлення в Supabase.
     const { error: insertError } = await supabase
       .from("star_orders")
       .insert({
@@ -152,7 +157,6 @@ module.exports = async (req, res) => {
       throw new Error("Не вдалося створити замовлення");
     }
 
-    // Тільки після збереження замовлення створюємо рахунок Telegram.
     const telegramResponse = await fetch(
       `https://api.telegram.org/bot${process.env.TELEGRAM_BOT_TOKEN}/createInvoiceLink`,
       {
