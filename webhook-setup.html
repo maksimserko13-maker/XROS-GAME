@@ -1,0 +1,96 @@
+
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>XROS GAMES — Webhook Setup</title>
+  <style>
+    body {
+      background: #080b12;
+      color: white;
+      font-family: Arial, sans-serif;
+      padding: 25px;
+      text-align: center;
+    }
+    input, button {
+      width: 100%;
+      padding: 15px;
+      margin-top: 15px;
+      box-sizing: border-box;
+      border-radius: 8px;
+      font-size: 16px;
+    }
+    input {
+      background: #171d29;
+      color: white;
+      border: 1px solid #444;
+    }
+    button {
+      background: #ff7900;
+      color: white;
+      border: 0;
+      font-weight: bold;
+    }
+    #result {
+      margin-top: 20px;
+      overflow-wrap: anywhere;
+    }
+  </style>
+</head>
+<body>
+  <h1>XROS GAMES</h1>
+  <h2>Telegram Webhook Setup</h2>
+
+  <input
+    id="key"
+    type="password"
+    placeholder="WEBHOOK_SETUP_KEY"
+    autocomplete="off"
+  >
+
+  <button onclick="setupWebhook()">
+    ACTIVATE WEBHOOK
+  </button>
+
+  <div id="result"></div>
+
+  <script>
+    async function setupWebhook() {
+      const key = document.getElementById("key").value;
+      const result = document.getElementById("result");
+
+      if (!key) {
+        result.textContent = "Enter setup key.";
+        return;
+      }
+
+      result.textContent = "Connecting...";
+
+      try {
+        const response = await fetch(
+          "/api/setup-telegram-webhook",
+          {
+            method: "POST",
+            headers: {
+              "x-setup-key": key
+            }
+          }
+        );
+
+        const data = await response.json();
+
+        result.textContent = data.success
+          ? "SUCCESS: Webhook configured!"
+          : "ERROR: " + data.error;
+
+        if (data.success) {
+          document.getElementById("key").value = "";
+        }
+      } catch (error) {
+        result.textContent = "Connection error.";
+      }
+    }
+  </script>
+</body>
+</html>
