@@ -20,6 +20,28 @@ function verifyWebhookSecret(req) {
   return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
 
+async function sendTelegramMessage(chatId, text) {
+  const token = process.env.TELEGRAM_BOT_TOKEN;
+
+  const response = await fetch(
+    `https://api.telegram.org/bot${token}/sendMessage`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        chat_id: chatId,
+        text
+      })
+    }
+  );
+
+  const result = await response.json();
+
+  if (!response.ok || !result.ok) {
+    throw new Error("Telegram message failed");
+  }
+}
+
 module.exports = async (req, res) => {
   if (req.method !== "POST") {
     return res.status(405).send("Method not allowed");
@@ -32,12 +54,7 @@ module.exports = async (req, res) => {
   try {
     const update = req.body || {};
 
-    const supabase = createClient(
-      process.env.SUPABASE_URL,
-      process.env.SUPABASE_SERVICE_ROLE_KEY
-    );
-
-    // Telegram питає, чи можна завершити оплату.
+    // Перевірка оплати перед завершенням.
     if (update.pre_checkout_query) {
       const query = update.pre_checkout_query;
       const parts = String(query.invoice_payload || "").split(":");
@@ -54,6 +71,11 @@ module.exports = async (req, res) => {
       );
 
       if (valid) {
+        const supabase = createClient(
+          process.env.SUPABASE_URL,
+          process.env.SUPABASE_SERVICE_ROLE_KEY
+        );
+
         const { data, error } = await supabase
           .from("star_orders")
           .select("payload, telegram_id, item_id, amount, currency, status")
@@ -71,10 +93,8 @@ module.exports = async (req, res) => {
         );
       }
 
-      const token = process.env.TELEGRAM_BOT_TOKEN;
-
       const response = await fetch(
-        `https://api.telegram.org/bot${token}/answerPreCheckoutQuery`,
+        `https://api.telegram.org/bot${process.env.TELEGRAM_BOT_TOKEN}/answerPreCheckoutQuery`,
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -97,7 +117,7 @@ module.exports = async (req, res) => {
       return res.status(200).json({ ok: true });
     }
 
-    // Telegram підтвердив успішну оплату.
+    // Підтвердження успішної оплати.
     if (update.message?.successful_payment) {
       const payment = update.message.successful_payment;
       const telegramId = String(update.message.from.id);
@@ -116,6 +136,11 @@ module.exports = async (req, res) => {
       ) {
         return res.status(400).send("Invalid payment");
       }
+
+      const supabase = createClient(
+        process.env.SUPABASE_URL,
+        process.env.SUPABASE_SERVICE_ROLE_KEY
+      );
 
       const { data: order, error: orderError } = await supabase
         .from("star_orders")
@@ -136,7 +161,6 @@ module.exports = async (req, res) => {
         return res.status(400).send("Order mismatch");
       }
 
-      // Атомарна видача: одна транзакція, без повторного нарахування.
       const { error: grantError } = await supabase.rpc(
         "grant_star_exclusive",
         {
@@ -150,6 +174,26 @@ module.exports = async (req, res) => {
       if (grantError) {
         console.error("Exclusive grant error:", grantError.message);
         return res.status(500).send("Grant failed");
+      }
+
+      return res.status(200).json({ ok: true });
+    }
+
+    // Команда START.
+    if (update.message?.text) {
+      const chatId = update.message.chat.id;
+      const message = update.message.text.trim();
+
+      if (message.startsWith("/start")) {
+        await sendTelegramMessage(
+          chatId,
+          "🧟 Вітаємо у XROS GAMES — Zombie Survival!\n\nГотуйся до виживання. 🎮\n\nНатисни Play у грі, щоб почати!"
+        );
+      } else {
+        await sendTelegramMessage(
+          chatId,
+          "🎮 XROS GAMES — Zombie Survival\n\nНапиши /start, щоб відкрити привітання."
+        );
       }
 
       return res.status(200).json({ ok: true });
