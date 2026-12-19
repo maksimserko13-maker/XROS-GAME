@@ -64,7 +64,6 @@
       pointer-events: none;
     }
 
-    /* ІКОНКА МАГАЗИНУ В НИЖНЬОМУ МЕНЮ */
     #bottomMenu #shopButton {
       position: relative;
       top: auto;
@@ -101,7 +100,6 @@
       box-shadow: 0 0 22px #ff2525bb;
     }
 
-    /* ВІКНО МАГАЗИНУ */
     #shopOverlay {
       display: none;
       position: fixed;
@@ -215,7 +213,6 @@
       margin-top: 5px;
     }
 
-    /* КНОПКА ПАУЗИ */
     #pauseButton {
       display: none;
       position: fixed;
@@ -246,7 +243,6 @@
       box-shadow: 0 0 22px #ff2525bb;
     }
 
-    /* ВІКНО ПАУЗИ */
     #pauseOverlay {
       display: none;
       position: fixed;
@@ -330,7 +326,6 @@
     </div>
   `;
 
-  // Додаємо магазин поруч з іншими іконками
   const bottomMenu = document.getElementById("bottomMenu");
 
   if (bottomMenu) {
@@ -558,6 +553,11 @@
 
     const hud = document.getElementById("hud");
     if (hud) hud.style.display = "none";
+
+    // ПОВЕРТАЄМО МУЗИКУ ГОЛОВНОГО МЕНЮ
+    if (typeof setMusicMode === "function") {
+      setMusicMode("menu");
+    }
   }
 
   pauseButton.addEventListener("click", pauseGame);
