@@ -4,6 +4,7 @@
   window.xrosShopInitialized = true;
 
   const tg = window.Telegram?.WebApp;
+  const BOT_URL = "https://t.me/xros_gamesBOT";
 
   ["shopButton", "shopOverlay", "pauseButton", "pauseOverlay"].forEach(id => {
     document.getElementById(id)?.remove();
@@ -15,6 +16,27 @@
     speed: { name: "🏃 ШВИДКІСТЬ", description: "Швидше пересування" },
     health: { name: "❤️ ЗДОРОВ'Я", description: "Більше запасу здоров'я" }
   };
+
+  const premiumItems = [
+    {
+      id: "elite_skin",
+      name: "🧥 ELITE SKIN",
+      description: "Ексклюзивний скін XROS GAMES",
+      price: 100
+    },
+    {
+      id: "weapon_skin",
+      name: "🔫 WEAPON SKIN",
+      description: "Особливий вигляд зброї",
+      price: 75
+    },
+    {
+      id: "fire_effect",
+      name: "🔥 FIRE EFFECT",
+      description: "Ексклюзивний вогняний ефект",
+      price: 50
+    }
+  ];
 
   let levels = { damage: 0, fire_rate: 0, speed: 0, health: 0 };
   let shopReady = false;
@@ -213,6 +235,58 @@
       margin-top: 5px;
     }
 
+    .premiumShopTitle {
+      text-align: center;
+      color: #ffd76b;
+      font-size: 17px;
+      font-weight: bold;
+      letter-spacing: 1px;
+      margin: 22px 0 12px;
+      text-shadow: 0 0 10px #ffbd3677;
+    }
+
+    .premiumShopItem {
+      background: linear-gradient(145deg,#382c19,#191710);
+      border: 1px solid #b58b35;
+      border-radius: 12px;
+      padding: 13px;
+      margin-bottom: 11px;
+      box-shadow: 0 0 12px #ffc24718, inset 0 0 12px #ffc2470a;
+    }
+
+    .premiumShopItem .shopName {
+      color: #ffd76b;
+      font-size: 15px;
+    }
+
+    .premiumShopItem .shopDescription {
+      color: #d0c5a9;
+    }
+
+    .premiumPrice {
+      color: #ffd76b;
+      font-size: 14px;
+      font-weight: bold;
+      margin-bottom: 10px;
+    }
+
+    .premiumBuy {
+      width: 100%;
+      border: 1px solid #ffd76b;
+      border-radius: 8px;
+      padding: 11px;
+      background: linear-gradient(135deg,#88601c,#c99429);
+      color: white;
+      font-weight: bold;
+      font-size: 14px;
+      box-shadow: 0 0 12px #ffc24733;
+    }
+
+    .premiumBuy:active {
+      transform: scale(.98);
+      background: linear-gradient(135deg,#a87820,#e2ad3e);
+    }
+
     #pauseButton {
       display: none;
       position: fixed;
@@ -345,10 +419,19 @@
     event.stopPropagation();
   }, { passive: true });
 
+  function openBotShop() {
+    if (tg?.openTelegramLink) {
+      tg.openTelegramLink(BOT_URL);
+    } else {
+      window.open(BOT_URL, "_blank");
+    }
+  }
+
   function updateShop() {
     balance.textContent = `🪙 ${Number(coins || 0)}`;
     items.innerHTML = "";
 
+    // ПОКРАЩЕННЯ ЗА ІГРОВІ МОНЕТИ
     for (const [key, upgrade] of Object.entries(upgrades)) {
       const level = Number(levels[key] || 0);
       const price = 50 + level * 50;
@@ -381,6 +464,45 @@
       }
 
       item.append(name, description, levelText, buy);
+      items.appendChild(item);
+    }
+
+    // ЕКСКЛЮЗИВНІ ТОВАРИ ЗА TELEGRAM STARS
+    const premiumTitle = document.createElement("div");
+    premiumTitle.className = "premiumShopTitle";
+    premiumTitle.textContent = "⭐ ЕКСКЛЮЗИВНІ ТОВАРИ ⭐";
+    items.appendChild(premiumTitle);
+
+    const premiumInfo = document.createElement("div");
+    premiumInfo.className = "shopDescription";
+    premiumInfo.style.textAlign = "center";
+    premiumInfo.style.marginBottom = "13px";
+    premiumInfo.textContent = "Покупка доступна тільки через Telegram-бота.";
+    items.appendChild(premiumInfo);
+
+    for (const product of premiumItems) {
+      const item = document.createElement("div");
+      item.className = "premiumShopItem";
+
+      const name = document.createElement("div");
+      name.className = "shopName";
+      name.textContent = product.name;
+
+      const description = document.createElement("div");
+      description.className = "shopDescription";
+      description.textContent = product.description;
+
+      const price = document.createElement("div");
+      price.className = "premiumPrice";
+      price.textContent = `⭐ ${product.price} Telegram Stars`;
+
+      const buy = document.createElement("button");
+      buy.className = "premiumBuy";
+      buy.textContent = "ПЕРЕЙТИ ДО ПОКУПКИ";
+
+      buy.addEventListener("click", openBotShop);
+
+      item.append(name, description, price, buy);
       items.appendChild(item);
     }
   }
@@ -554,7 +676,6 @@
     const hud = document.getElementById("hud");
     if (hud) hud.style.display = "none";
 
-    // ПОВЕРТАЄМО МУЗИКУ ГОЛОВНОГО МЕНЮ
     if (typeof setMusicMode === "function") {
       setMusicMode("menu");
     }
