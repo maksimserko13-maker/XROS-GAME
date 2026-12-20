@@ -18,7 +18,6 @@
   let wave = 1;
   let score = 0;
   let enemiesSpawned = 0;
-  let enemiesDefeated = 0;
   let enemiesInWave = 0;
 
   let spawnTimer = 0;
@@ -27,6 +26,7 @@
   let saveStarted = false;
 
   let baseDefenseRunId = null;
+  let playerShootCooldown = 0;
 
   let enemies = [];
   let bullets = [];
@@ -38,17 +38,17 @@
   const ctx = canvas ? canvas.getContext("2d") : null;
 
   const menu = document.getElementById("menu");
-  const gameOverScreen = document.getElementById("gameOverScreen");
+  const gameOverScreen = document.getElementById("gameOver");
   const controls = document.getElementById("controls");
 
-  const startButton = document.getElementById("startButton");
-  const restartButton = document.getElementById("restartButton");
+  const startButton = document.getElementById("start");
+  const restartButton = document.getElementById("restart");
 
   const finalStats = document.getElementById("finalStats");
   const saveStatus = document.getElementById("saveStatus");
 
   if (!canvas || !ctx || !startButton || !restartButton) {
-    console.error("BASE DEFENSE: Не знайдено необхідні елементи гри.");
+    console.error("BASE DEFENSE: Не знайдено необхідні елементи.");
     return;
   }
 
@@ -68,12 +68,12 @@
     };
   }
 
-  function distance(a, b) {
-    return Math.hypot(a.x - b.x, a.y - b.y);
-  }
-
   function clamp(value, min, max) {
     return Math.max(min, Math.min(max, value));
+  }
+
+  function distance(a, b) {
+    return Math.hypot(a.x - b.x, a.y - b.y);
   }
 
   function createTurrets() {
@@ -98,7 +98,6 @@
     score = 0;
 
     enemiesSpawned = 0;
-    enemiesDefeated = 0;
     enemiesInWave = 0;
 
     spawnTimer = 0;
@@ -137,14 +136,13 @@
     }
 
     shooting = false;
+    playerShootCooldown = 0;
   }
 
   function beginWave(number) {
     wave = number;
 
     enemiesSpawned = 0;
-    enemiesDefeated = 0;
-
     enemiesInWave = Math.min(5 + wave * 2, 35);
 
     spawnTimer = 0.5;
@@ -154,8 +152,6 @@
     if (typeof setMusicMode === "function") {
       setMusicMode(wave % 5 === 0 ? "boss" : "game");
     }
-
-    updateHUD();
   }
 
   function getEnemyStats() {
@@ -271,7 +267,6 @@
 
     if (enemy.hp <= 0) {
       enemy.hp = 0;
-      enemiesDefeated++;
       score += enemy.reward;
 
       createParticles(enemy.x, enemy.y, 12);
@@ -336,7 +331,7 @@
     let moveX = 0;
     let moveY = 0;
 
-    if (typeof joystickState !== "undefined" && joystickState.active) {
+    if (joystickState.active) {
       moveX = joystickState.x;
       moveY = joystickState.y;
     }
@@ -356,6 +351,8 @@
     player.x = clamp(player.x, 20, width - 20);
     player.y = clamp(player.y, 20, height - 20);
 
+    player.hp = playerHp;
+
     if (shooting) {
       playerShootCooldown -= dt;
 
@@ -366,13 +363,11 @@
     }
   }
 
-  let playerShootCooldown = 0;
-
   function updateTurrets(dt) {
     const center = getCenter();
     const orbitRadius = 65;
 
-    turrets.forEach((turret) => {
+    turrets.forEach(turret => {
       turret.cooldown -= dt;
 
       const x = center.x +
@@ -428,27 +423,25 @@
       );
 
       const d = distance(enemy, target);
-      const stopDistance = 70;
 
-      if (d > stopDistance) {
+      if (d > 70) {
         enemy.x += Math.cos(angle) * enemy.speed * dt;
         enemy.y += Math.sin(angle) * enemy.speed * dt;
       } else if (enemy.attackCooldown <= 0) {
         baseHp -= enemy.damage;
         enemy.attackCooldown = 1;
 
-        createParticles(
-          center.x + (Math.random() - 0.5) * 45,
-          center.y + (Math.random() - 0.5) * 45,
-          5
-        );
+        createParticles(center.x, center.y, 5);
       }
 
       const playerDistance = distance(enemy, player);
 
-      if (playerDistance < enemy.radius + 16 &&
-          enemy.attackCooldown <= 0) {
+      if (
+        playerDistance < enemy.radius + 16 &&
+        enemy.attackCooldown <= 0
+      ) {
         playerHp -= enemy.damage;
+        player.hp = playerHp;
         enemy.attackCooldown = 1;
 
         createParticles(player.x, player.y, 5);
@@ -467,10 +460,12 @@
       for (const enemy of enemies) {
         if (enemy.hp <= 0) continue;
 
-        if (Math.hypot(
-          bullet.x - enemy.x,
-          bullet.y - enemy.y
-        ) < enemy.radius + 6) {
+        if (
+          Math.hypot(
+            bullet.x - enemy.x,
+            bullet.y - enemy.y
+          ) < enemy.radius + 6
+        ) {
           damageEnemy(enemy, bullet.damage);
           bullet.life = 0;
           break;
@@ -492,10 +487,12 @@
       bullet.life -= dt;
 
       if (bullet.target && bullet.target.hp > 0) {
-        if (Math.hypot(
-          bullet.x - bullet.target.x,
-          bullet.y - bullet.target.y
-        ) < bullet.target.radius + 6) {
+        if (
+          Math.hypot(
+            bullet.x - bullet.target.x,
+            bullet.y - bullet.target.y
+          ) < bullet.target.radius + 6
+        ) {
           damageEnemy(bullet.target, bullet.damage);
           bullet.life = 0;
         }
@@ -511,7 +508,6 @@
     for (const particle of particles) {
       particle.x += particle.vx * dt;
       particle.y += particle.vy * dt;
-
       particle.life -= dt;
     }
 
@@ -563,8 +559,6 @@
       finishBaseDefense();
       return;
     }
-
-    updateHUD();
   }
 
   function drawBackground() {
@@ -842,10 +836,6 @@
     drawHUD();
   }
 
-  function updateHUD() {
-    // HUD BASE DEFENSE промальовується безпосередньо на canvas.
-  }
-
   function gameLoop(timestamp) {
     if (!active) return;
 
@@ -883,7 +873,6 @@
     if (!tg || !tg.initData) {
       if (saveStatus) {
         saveStatus.textContent =
-          "Результат BASE DEFENSE завершено. " +
           "Для збереження відкрий гру через Telegram.";
       }
       return;
@@ -1002,7 +991,6 @@
     active = true;
     running = true;
     lastFrameTime = 0;
-    playerShootCooldown = 0;
 
     beginWave(1);
 
