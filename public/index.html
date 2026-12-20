@@ -87,6 +87,93 @@
       box-shadow: 0 0 25px #ff741eaa;
     }
 
+    /* ВИБІР РЕЖИМУ */
+    #modePanel {
+      display: none;
+      position: absolute;
+      inset: 0;
+      z-index: 50;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      padding: 25px 20px;
+      background:
+        radial-gradient(ellipse at center, #351b1bdc, #080b12f8 75%);
+    }
+
+    #modePanel h2 {
+      color: #ffd2a0;
+      font-family: 'Orbitron', sans-serif;
+      font-size: 23px;
+      text-align: center;
+      text-shadow: 0 0 14px #ff741e99;
+      margin-bottom: 5px;
+    }
+
+    .mode-description {
+      color: #aaa;
+      font-size: 11px;
+      text-align: center;
+      letter-spacing: 1px;
+      margin-bottom: 8px;
+    }
+
+    .mode-choice {
+      width: 100%;
+      max-width: 330px;
+      min-height: 105px;
+      padding: 16px;
+      border-radius: 14px;
+      font-family: 'Orbitron', sans-serif;
+      text-align: left;
+      color: white;
+      cursor: pointer;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .mode-choice:active {
+      transform: scale(0.97);
+    }
+
+    .mode-choice strong {
+      display: block;
+      font-size: 17px;
+      margin-bottom: 9px;
+    }
+
+    .mode-choice span {
+      display: block;
+      font-family: Arial, sans-serif;
+      font-size: 12px;
+      line-height: 1.5;
+      color: #ddd;
+    }
+
+    #survivalModeButton {
+      border: 2px solid #ff8a24;
+      background: linear-gradient(145deg, #51250e, #1b1010);
+      box-shadow: 0 0 15px #ff741e44;
+    }
+
+    #survivalModeButton strong {
+      color: #ffd2a0;
+    }
+
+    #baseDefenseModeButton {
+      border: 2px solid #55b9ff;
+      background: linear-gradient(145deg, #12334b, #0b1422);
+      box-shadow: 0 0 15px #258bff44;
+    }
+
+    #baseDefenseModeButton strong {
+      color: #8bd5ff;
+    }
+
+    #modePanel .closePanel {
+      margin-top: 8px;
+    }
+
     /* ПРИХОВАНА КНОПКА АДМІНКИ */
     #adminButton {
       display: none;
@@ -531,6 +618,24 @@
       <button class="closePanel">НАЗАД</button>
     </div>
 
+    <!-- НОВЕ ВІКНО ВИБОРУ РЕЖИМУ -->
+    <div id="modePanel" class="popup-panel">
+      <h2>ОБЕРИ РЕЖИМ</h2>
+      <p class="mode-description">ОБЕРИ СВІЙ СПОСІБ ВИЖИВАННЯ</p>
+
+      <button id="survivalModeButton" class="mode-choice">
+        <strong>☠ SURVIVAL</strong>
+        <span>Класичне виживання. Хвилі зомбі, боси та боротьба за рекорд.</span>
+      </button>
+
+      <button id="baseDefenseModeButton" class="mode-choice">
+        <strong>🛡 BASE DEFENSE</strong>
+        <span>Захищай базу від хвиль зомбі. Будуй оборону та втримуй позицію.</span>
+      </button>
+
+      <button class="closePanel">НАЗАД</button>
+    </div>
+
     <div id="charactersPanel" class="popup-panel">
       <h2>ПЕРСОНАЖІ</h2>
 
@@ -548,7 +653,7 @@
           <div class="character-info">
             <h3>СОКІЛ</h3>
             <p>Збалансований боєць. Стандартні характеристики.</p>
-            <p class="character-price">500 🪙</p>
+            <p class="character-price">БЕЗКОШТОВНО</p>
           </div>
           <button class="character-action" disabled>ЗАВАНТАЖЕННЯ</button>
         </div>
@@ -620,7 +725,8 @@
     "settingsPanel",
     "recordsPanel",
     "aboutPanel",
-    "charactersPanel"
+    "charactersPanel",
+    "modePanel"
   ];
 
   function closePanels() {
@@ -633,6 +739,32 @@
     closePanels();
     document.getElementById(id).style.display = "flex";
   }
+
+  // Кнопка ГРАТИ спочатку відкриває вибір режиму.
+  // Поточний game.js запускається лише після вибору.
+  const startButton = document.getElementById("start");
+
+  startButton.addEventListener("click", event => {
+    if (!window.xrosGameMode) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      openPanel("modePanel");
+    }
+  }, true);
+
+  function selectGameMode(mode) {
+    window.xrosGameMode = mode;
+    closePanels();
+    startButton.click();
+  }
+
+  document.getElementById("survivalModeButton").addEventListener("click", () => {
+    selectGameMode("survival");
+  });
+
+  document.getElementById("baseDefenseModeButton").addEventListener("click", () => {
+    selectGameMode("base_defense");
+  });
 
   /* ПРИХОВАНИЙ ВХІД В АДМІНКУ */
   (() => {
