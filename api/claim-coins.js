@@ -65,7 +65,9 @@ module.exports = async (req, res) => {
     const isPost = req.method === "POST";
 
     if (!isGet && !isPost) {
-      return res.status(405).json({ error: "Method not allowed" });
+      return res.status(405).json({
+        error: "Method not allowed"
+      });
     }
 
     const initData = isGet
@@ -75,7 +77,9 @@ module.exports = async (req, res) => {
     const user = verifyTelegramData(initData);
 
     if (!user || !user.id) {
-      return res.status(401).json({ error: "Invalid Telegram data" });
+      return res.status(401).json({
+        error: "Invalid Telegram data"
+      });
     }
 
     const supabase = createClient(
@@ -123,7 +127,9 @@ module.exports = async (req, res) => {
       typeof rewards !== "object" ||
       Array.isArray(rewards)
     ) {
-      return res.status(400).json({ error: "Invalid data" });
+      return res.status(400).json({
+        error: "Invalid data"
+      });
     }
 
     for (const key of Object.keys(REWARDS)) {
@@ -138,8 +144,8 @@ module.exports = async (req, res) => {
       }
     }
 
-    // BASE DEFENSE поки не отримує нагороди
-    // через лічильники звичайних ворогів.
+    // BASE DEFENSE поки не отримує монети
+    // за лічильниками звичайного режиму.
     if (mode === "base_defense") {
       const hasSurvivalRewards = Object.keys(REWARDS).some(
         key => rewards[key] !== 0
@@ -147,7 +153,7 @@ module.exports = async (req, res) => {
 
       if (hasSurvivalRewards) {
         return res.status(400).json({
-          error: "Invalid rewards for Base Defense"
+          error: "Survival rewards are not allowed in Base Defense"
         });
       }
     }
