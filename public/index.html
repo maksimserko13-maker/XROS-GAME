@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="uk">
 <head>
@@ -618,7 +617,7 @@
       <button class="closePanel">НАЗАД</button>
     </div>
 
-    <!-- НОВЕ ВІКНО ВИБОРУ РЕЖИМУ -->
+    <!-- ВІКНО ВИБОРУ РЕЖИМУ -->
     <div id="modePanel" class="popup-panel">
       <h2>ОБЕРИ РЕЖИМ</h2>
       <p class="mode-description">ОБЕРИ СВІЙ СПОСІБ ВИЖИВАННЯ</p>
@@ -742,9 +741,9 @@
 
   // Кнопка ГРАТИ спочатку відкриває вибір режиму.
   // Поточний game.js запускається лише після вибору.
-  const startButton = document.getElementById("start");
+  const modeStartButton = document.getElementById("start");
 
-  startButton.addEventListener("click", event => {
+  modeStartButton.addEventListener("click", event => {
     if (!window.xrosGameMode) {
       event.preventDefault();
       event.stopImmediatePropagation();
@@ -755,7 +754,7 @@
   function selectGameMode(mode) {
     window.xrosGameMode = mode;
     closePanels();
-    startButton.click();
+    modeStartButton.click();
   }
 
   document.getElementById("survivalModeButton").addEventListener("click", () => {
