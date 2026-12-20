@@ -57,6 +57,8 @@ const REWARDS = {
   finalBoss: 500
 };
 
+const GAME_MODES = ["survival", "base_defense"];
+
 module.exports = async (req, res) => {
   try {
     const isGet = req.method === "GET";
@@ -99,7 +101,13 @@ module.exports = async (req, res) => {
       });
     }
 
-    const { runId, score, wave, rewards } = req.body || {};
+    const {
+      runId,
+      score,
+      wave,
+      rewards,
+      mode = "survival"
+    } = req.body || {};
 
     if (
       typeof runId !== "string" ||
@@ -110,6 +118,7 @@ module.exports = async (req, res) => {
       !Number.isSafeInteger(wave) ||
       wave < 1 ||
       wave > 10000 ||
+      !GAME_MODES.includes(mode) ||
       !rewards ||
       typeof rewards !== "object" ||
       Array.isArray(rewards)
@@ -129,10 +138,26 @@ module.exports = async (req, res) => {
       }
     }
 
-    const coinsAwarded = Object.keys(REWARDS).reduce(
-      (total, key) => total + rewards[key] * REWARDS[key],
-      0
-    );
+    // BASE DEFENSE поки не отримує нагороди
+    // через лічильники звичайних ворогів.
+    if (mode === "base_defense") {
+      const hasSurvivalRewards = Object.keys(REWARDS).some(
+        key => rewards[key] !== 0
+      );
+
+      if (hasSurvivalRewards) {
+        return res.status(400).json({
+          error: "Invalid rewards for Base Defense"
+        });
+      }
+    }
+
+    const coinsAwarded = mode === "survival"
+      ? Object.keys(REWARDS).reduce(
+          (total, key) => total + rewards[key] * REWARDS[key],
+          0
+        )
+      : 0;
 
     const displayName = user.username
       ? `@${user.username}`
@@ -143,7 +168,8 @@ module.exports = async (req, res) => {
       .insert({
         telegram_id: telegramId,
         run_id: runId,
-        coins_awarded: coinsAwarded
+        coins_awarded: coinsAwarded,
+        mode
       });
 
     if (runError) {
@@ -152,6 +178,7 @@ module.exports = async (req, res) => {
           error: "Ця гра вже була зарахована"
         });
       }
+
       throw runError;
     }
 
@@ -202,6 +229,7 @@ module.exports = async (req, res) => {
 
     return res.status(200).json({
       success: true,
+      mode,
       coinsAwarded,
       coins: Number(balance.coins || 0),
       highestWave: Number(balance.highest_wave || 1)
