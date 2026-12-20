@@ -48,19 +48,42 @@
   const finalStats = document.getElementById("finalStats");
   const saveStatus = document.getElementById("saveStatus");
 
-  // Окремо приховуємо стандартний HUD SURVIVAL,
-  // щоб він не накладався на BASE DEFENSE.
-  const standardHudStyle = document.createElement("style");
-  standardHudStyle.textContent = `
-    #hud {
-      display: none !important;
-    }
-  `;
-
   if (!canvas || !ctx || !startButton || !restartButton) {
     console.error("BASE DEFENSE: Не знайдено необхідні елементи.");
     return;
   }
+
+  // КНОПКА ПОВЕРНЕННЯ В МЕНЮ
+  const exitMenuButton = document.createElement("button");
+
+  exitMenuButton.id = "baseDefenseExitButton";
+  exitMenuButton.textContent = "← МЕНЮ";
+
+  exitMenuButton.style.cssText = `
+    position: fixed;
+    top: calc(env(safe-area-inset-top, 0px) + 12px);
+    left: calc(env(safe-area-inset-left, 0px) + 12px);
+    z-index: 10000;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    min-width: 105px;
+    height: 42px;
+    padding: 0 14px;
+    border: 2px solid #ff9d24;
+    border-radius: 10px;
+    background: linear-gradient(145deg, #51250e, #1b1010);
+    color: #ffd2a0;
+    font-family: Arial, sans-serif;
+    font-size: 13px;
+    font-weight: 900;
+    letter-spacing: 1px;
+    box-shadow: 0 0 14px #ff741e66;
+    cursor: pointer;
+    touch-action: manipulation;
+  `;
+
+  document.body.appendChild(exitMenuButton);
 
   function randomId() {
     if (window.crypto && window.crypto.randomUUID) {
@@ -764,89 +787,51 @@
     ctx.globalAlpha = 1;
   }
 
-  // Оновлений HUD: дві компактні панелі,
-  // які не перекривають одна одну на телефонах.
   function drawHUD() {
     ctx.save();
 
-    const margin = 12;
-    const panelY = 12;
-    const panelHeight = 76;
-    const leftWidth = Math.min(170, width * 0.46);
-    const rightWidth = Math.min(145, width * 0.40);
-    const rightX = width - rightWidth - margin;
-
-    // Ліва панель: режим, хвиля, рахунок.
-    ctx.fillStyle = "rgba(0,0,0,0.72)";
-    ctx.fillRect(
-      margin,
-      panelY,
-      leftWidth,
-      panelHeight
-    );
+    ctx.fillStyle = "rgba(0,0,0,0.55)";
+    ctx.fillRect(10, 10, 190, 75);
 
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
 
-    ctx.fillStyle = "#ffad32";
-    ctx.font = "bold 14px Arial";
-    ctx.fillText(
-      "BASE DEFENSE",
-      margin + 10,
-      panelY + 17
-    );
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 15px Arial";
+    ctx.fillText("BASE DEFENSE", 20, 28);
 
-    ctx.fillStyle = "#ffbd58";
     ctx.font = "13px Arial";
-    ctx.fillText(
-      "Хвиля: " + wave,
-      margin + 10,
-      panelY + 40
-    );
+    ctx.fillStyle = "#ffbd58";
+    ctx.fillText("Хвиля: " + wave, 20, 49);
 
     ctx.fillStyle = "#ffffff";
-    ctx.fillText(
-      "Рахунок: " + score,
-      margin + 10,
-      panelY + 62
-    );
+    ctx.fillText("Рахунок: " + score, 20, 69);
 
-    // Права панель: міцність бази та гравця.
-    ctx.fillStyle = "rgba(0,0,0,0.72)";
-    ctx.fillRect(
-      rightX,
-      panelY,
-      rightWidth,
-      panelHeight
-    );
+    ctx.fillStyle = "rgba(0,0,0,0.55)";
+    ctx.fillRect(width - 155, 10, 145, 75);
 
     ctx.fillStyle = "#ffffff";
     ctx.font = "12px Arial";
-    ctx.textAlign = "left";
-
-    ctx.fillText("БАЗА", rightX + 10, panelY + 17);
+    ctx.fillText("БАЗА", width - 145, 28);
 
     drawHealthBar(
-      rightX + 10,
-      panelY + 27,
-      rightWidth - 20,
-      9,
+      width - 145,
+      36,
+      125,
+      8,
       baseHp,
       BASE_MAX_HP,
       "#43d17d"
     );
 
-    ctx.fillText(
-      "ГРАВЕЦЬ",
-      rightX + 10,
-      panelY + 51
-    );
+    ctx.fillStyle = "#ffffff";
+    ctx.fillText("ГРАВЕЦЬ", width - 145, 59);
 
     drawHealthBar(
-      rightX + 10,
-      panelY + 61,
-      rightWidth - 20,
-      9,
+      width - 145,
+      67,
+      125,
+      8,
       playerHp,
       PLAYER_MAX_HP,
       "#4ba8ff"
@@ -856,13 +841,13 @@
       ctx.globalAlpha = Math.min(1, waveAnnouncement);
 
       ctx.fillStyle = "#ffb13b";
-      ctx.font = "bold 26px Arial";
+      ctx.font = "bold 28px Arial";
       ctx.textAlign = "center";
 
       ctx.fillText(
         "ХВИЛЯ " + wave,
         width / 2,
-        panelY + panelHeight + 35
+        55
       );
     }
 
@@ -993,9 +978,6 @@
       stopJoystick();
     }
 
-    // Прибираємо спеціальний стиль HUD після завершення режиму.
-    standardHudStyle.remove();
-
     if (controls) {
       controls.style.display = "none";
     }
@@ -1022,13 +1004,57 @@
     saveResult();
   }
 
+  // ПОВНЕ ПОВЕРНЕННЯ ДО ГОЛОВНОГО МЕНЮ
+  function exitToMenu() {
+    active = false;
+    running = false;
+    shooting = false;
+
+    if (frameId !== null) {
+      cancelAnimationFrame(frameId);
+      frameId = null;
+    }
+
+    lastFrameTime = 0;
+
+    if (typeof stopJoystick === "function") {
+      stopJoystick();
+    }
+
+    if (controls) {
+      controls.style.display = "none";
+    }
+
+    if (gameOverScreen) {
+      gameOverScreen.style.display = "none";
+    }
+
+    if (menu) {
+      menu.style.display = "flex";
+    }
+
+    // Наступне натискання ГРАТИ знову відкриє вибір режиму.
+    window.xrosGameMode = null;
+
+    // Ховаємо кнопку виходу.
+    exitMenuButton.style.display = "none";
+
+    // Очищаємо об'єкти поточного раунду.
+    enemies = [];
+    bullets = [];
+    turretBullets = [];
+    particles = [];
+    turrets = [];
+
+    if (typeof setMusicMode === "function") {
+      setMusicMode("menu");
+    }
+  }
+
+  exitMenuButton.addEventListener("click", exitToMenu);
+
   function startBaseDefense() {
     if (active) return;
-
-    // Приховуємо стандартний HUD на весь час BASE DEFENSE.
-    if (!standardHudStyle.isConnected) {
-      document.head.appendChild(standardHudStyle);
-    }
 
     if (menu) {
       menu.style.display = "none";
@@ -1047,6 +1073,9 @@
     active = true;
     running = true;
     lastFrameTime = 0;
+
+    // Показуємо кнопку виходу.
+    exitMenuButton.style.display = "flex";
 
     beginWave(1);
 
